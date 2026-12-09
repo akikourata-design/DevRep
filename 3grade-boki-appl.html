@@ -1,0 +1,2785 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>日商簿記3級 商業簿記 基本問題 演習ビューワー</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans JP', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              50: '#f0f4f8',
+              100: '#d9e2ec',
+              200: '#bcccdc',
+              700: '#334e68',
+              800: '#243b53',
+              900: '#102a43',
+            },
+            teal: {
+              50: '#effcf6',
+              100: '#c6f7e2',
+              500: '#17b897',
+              600: '#0ca678',
+              700: '#099268',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* カスタムスクロールバーとテーブル装飾 */
+    body {
+      background-color: #f4f7fa;
+      color: #102a43;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .boki-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+      background-color: #ffffff;
+    }
+    .boki-table th, .boki-table td {
+      border: 1px solid #cbd5e1;
+      padding: 0.45rem 0.6rem;
+    }
+    .boki-table th {
+      background-color: #f1f5f9;
+      font-weight: 600;
+      color: #1e293b;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .boki-table td.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .boki-table td.center {
+      text-align: center;
+    }
+    .boki-table tr.total-row td {
+      background-color: #f8fafc;
+      font-weight: 700;
+      border-top: 2px solid #64748b;
+      border-bottom: 3px double #64748b;
+    }
+    .boki-table tr.subtotal-row td {
+      border-top: 1px solid #64748b;
+      font-weight: 600;
+    }
+    /* T字勘定風スタイル */
+    .t-account {
+      border: 1px solid #cbd5e1;
+      border-radius: 0.5rem;
+      overflow: hidden;
+      background: #fff;
+    }
+    .t-account-title {
+      background: #102a43;
+      color: #fff;
+      font-weight: 700;
+      text-align: center;
+      padding: 0.35rem 0.75rem;
+      font-size: 0.9rem;
+    }
+    .t-account-body {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    .t-account-col {
+      padding: 0.5rem;
+      font-size: 0.82rem;
+    }
+    .t-account-col:first-child {
+      border-right: 2px solid #475569;
+    }
+    /* アニメーション */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.22s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ヘッダー -->
+  <header class="bg-navy-900 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="bg-teal-600 text-white font-bold px-2.5 py-1 rounded-lg text-sm tracking-wider shadow-sm">
+          簿記3級
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold leading-tight">商業簿記 基本問題 演習ビューワー</h1>
+          <p class="text-xs text-navy-200 hidden sm:block">解答用紙PDFに記入しながら解ける全35問収録フラッシュカード</p>
+        </div>
+      </div>
+
+      <!-- 進捗バー & リセット -->
+      <div class="flex items-center gap-3 ml-auto">
+        <div class="text-right">
+          <div class="flex items-center gap-2 text-xs text-navy-100">
+            <span>習得率: <strong id="progress-percent" class="text-teal-400 text-sm">0%</strong></span>
+            <span id="progress-counts" class="text-navy-200">(完璧 0 / 35)</span>
+          </div>
+          <div class="w-32 sm:w-44 h-2 bg-navy-800 rounded-full overflow-hidden mt-1">
+            <div id="progress-bar" class="h-full bg-teal-500 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+        <button id="open-list-btn" type="button" class="bg-navy-800 hover:bg-navy-700 text-white text-xs sm:text-sm font-medium px-3 py-2 rounded-lg border border-navy-700 transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"></path></svg>
+          <span>問題一覧</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- フィルター＆コントロールバー -->
+  <section class="bg-white border-b border-slate-200 shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-col gap-2.5">
+      <!-- チャプター選択 -->
+      <div class="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar" id="chapter-filters">
+        <button data-chapter="ALL" class="chapter-btn active px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition bg-navy-900 text-white">
+          すべて (35)
+        </button>
+        <button data-chapter="CH07" class="chapter-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition bg-slate-100 text-slate-700 hover:bg-slate-200">
+          CH07 帳簿 (11)
+        </button>
+        <button data-chapter="CH08" class="chapter-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition bg-slate-100 text-slate-700 hover:bg-slate-200">
+          CH08 試算表 (1)
+        </button>
+        <button data-chapter="CH09" class="chapter-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition bg-slate-100 text-slate-700 hover:bg-slate-200">
+          CH09 伝票・日計表 (3)
+        </button>
+        <button data-chapter="CH11" class="chapter-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition bg-slate-100 text-slate-700 hover:bg-slate-200">
+          CH11 決算手続Ⅱ (15)
+        </button>
+        <button data-chapter="CH12" class="chapter-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition bg-slate-100 text-slate-700 hover:bg-slate-200">
+          CH12 決算手続Ⅲ (5)
+        </button>
+      </div>
+
+      <!-- ステータス絞り込み ＆ シャッフル -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
+        <div class="flex items-center gap-1.5 flex-wrap" id="status-filters">
+          <span class="text-xs text-slate-500 mr-1 font-medium">状態:</span>
+          <button data-status="ALL" class="status-filter-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-teal-600 text-white transition">すべて</button>
+          <button data-status="unstarted" class="status-filter-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition">未着手</button>
+          <button data-status="review" class="status-filter-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition">要復習</button>
+          <button data-status="mastered" class="status-filter-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition">完璧！</button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="shuffle-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+            <span id="shuffle-label">順番通り</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- メインコンテンツエリア -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-5 flex flex-col gap-5">
+    
+    <!-- 問題カード -->
+    <article id="question-card" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden animate-fade-in">
+      <!-- カードヘッダー -->
+      <div class="bg-navy-50 px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span id="q-chapter-badge" class="bg-navy-800 text-white text-xs font-bold px-2.5 py-1 rounded-md">CHAPTER 07</span>
+          <span id="q-number-badge" class="text-navy-900 font-bold text-base sm:text-lg">問1 転記</span>
+          <span id="q-sheet-badge" class="bg-amber-100 text-amber-800 border border-amber-300 text-xs font-semibold px-2 py-0.5 rounded-full">解答用紙あり</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="q-current-status-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-200 text-slate-700">未着手</span>
+          <span id="q-index-indicator" class="text-xs font-bold text-slate-500 bg-white px-2.5 py-1 rounded-md border border-slate-200">1 / 35</span>
+        </div>
+      </div>
+
+      <!-- 問題文・前提資料エリア -->
+      <div class="p-5 sm:p-6 space-y-5">
+        <div id="q-prompt" class="text-slate-800 text-sm sm:text-base leading-relaxed space-y-3">
+          <!-- JSで挿入 -->
+        </div>
+
+        <!-- 解答用紙の初期値・資料テーブル -->
+        <div id="q-materials" class="space-y-4">
+          <!-- JSで挿入 -->
+        </div>
+      </div>
+
+      <!-- 解答・解説開閉ボタン -->
+      <div class="px-5 py-4 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <button id="toggle-answer-btn" type="button" class="w-full sm:w-auto flex-1 bg-teal-600 hover:bg-teal-700 active:scale-[0.99] text-white font-bold py-3 px-6 rounded-xl shadow-sm transition flex items-center justify-center gap-2 text-base">
+          <svg id="eye-icon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+          <span id="toggle-answer-text">解答・解説を表示する</span>
+          <span class="hidden md:inline-block text-xs font-normal bg-teal-700/80 px-2 py-0.5 rounded ml-1">Spaceキー</span>
+        </button>
+      </div>
+
+      <!-- 正答・解説展開エリア -->
+      <div id="answer-section" class="hidden border-t-2 border-teal-500 bg-teal-50/30 p-5 sm:p-6 space-y-6 animate-fade-in">
+        <div class="flex items-center gap-2 text-teal-700 font-bold text-base sm:text-lg border-b border-teal-200 pb-2">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+          <span>正答と解説</span>
+        </div>
+
+        <div id="q-answer-content" class="space-y-5 text-sm sm:text-base text-slate-800">
+          <!-- JSで挿入 -->
+        </div>
+
+        <!-- 自己採点ステータスボタン -->
+        <div class="pt-4 border-t border-teal-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <span class="text-xs sm:text-sm font-bold text-navy-800">自己採点・学習ステータスを記録：</span>
+          <div class="grid grid-cols-3 gap-2 sm:flex sm:gap-2.5">
+            <button type="button" data-set-status="mastered" class="set-status-btn px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold border border-emerald-300 bg-white text-emerald-700 hover:bg-emerald-50 transition flex items-center justify-center gap-1">
+              <span>🎉 完璧！</span>
+            </button>
+            <button type="button" data-set-status="review" class="set-status-btn px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold border border-amber-300 bg-white text-amber-700 hover:bg-amber-50 transition flex items-center justify-center gap-1">
+              <span>🔥 要復習</span>
+            </button>
+            <button type="button" data-set-status="unstarted" class="set-status-btn px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold border border-slate-300 bg-white text-slate-600 hover:bg-slate-100 transition flex items-center justify-center gap-1">
+              <span>未着手に戻す</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- 前へ・次へナビゲーション -->
+    <div class="flex items-center justify-between gap-3 pb-6">
+      <button id="prev-btn" type="button" class="flex-1 sm:flex-initial bg-white hover:bg-slate-100 disabled:opacity-40 disabled:pointer-events-none text-navy-900 font-bold py-3 px-6 rounded-xl border border-slate-300 shadow-sm transition flex items-center justify-center gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+        <span>前の問題</span>
+      </button>
+
+      <div class="text-xs text-slate-400 hidden sm:block">
+        ← / → キーでも移動できます
+      </div>
+
+      <button id="next-btn" type="button" class="flex-1 sm:flex-initial bg-navy-900 hover:bg-navy-800 disabled:opacity-40 disabled:pointer-events-none text-white font-bold py-3 px-6 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+        <span>次の問題</span>
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+      </button>
+    </div>
+
+  </main>
+
+  <!-- 問題一覧モーダル（ドロワー） -->
+  <div id="list-modal" class="fixed inset-0 bg-navy-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-xl overflow-hidden animate-fade-in">
+      <div class="px-5 py-4 bg-navy-900 text-white flex items-center justify-between">
+        <div>
+          <h2 class="font-bold text-base sm:text-lg">全35問 一覧・ジャンプ</h2>
+          <p class="text-xs text-navy-200">タップするとその問題へ直接移動します</p>
+        </div>
+        <button id="close-list-btn" type="button" class="p-2 rounded-lg hover:bg-navy-800 text-navy-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+      </div>
+      
+      <div id="modal-question-list" class="p-4 overflow-y-auto space-y-2 flex-1">
+        <!-- JSで一覧描画 -->
+      </div>
+
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
+        <button id="reset-progress-btn" type="button" class="text-xs text-rose-600 hover:text-rose-700 font-semibold underline">
+          学習記録をすべてリセット
+        </button>
+        <button id="close-list-btn-bottom" type="button" class="px-4 py-2 bg-navy-900 text-white text-xs sm:text-sm font-bold rounded-lg">
+          閉じる
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- リセット確認カスタムモーダル -->
+  <div id="confirm-modal" class="fixed inset-0 bg-navy-900/60 z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+      <h3 class="font-bold text-navy-900 text-base">学習記録をリセットしますか？</h3>
+      <p class="text-xs sm:text-sm text-slate-600">「完璧！」「要復習」の記録がすべて「未着手」に戻ります。</p>
+      <div class="flex justify-end gap-2">
+        <button id="cancel-reset-btn" type="button" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700">キャンセル</button>
+        <button id="exec-reset-btn" type="button" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-rose-600 text-white">リセットする</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 仕訳レンダリング用ヘルパー関数
+    // ==========================================
+    function journalHtml(rows) {
+      let trs = rows.map(r => `
+        <tr>
+          <td class="text-xs text-slate-500 whitespace-nowrap">${r.date || ''}</td>
+          <td class="font-medium text-navy-900">${r.drAcc ? `(${r.drAcc})` : ''}</td>
+          <td class="num font-semibold">${r.drAmt ? Number(r.drAmt).toLocaleString() : ''}</td>
+          <td class="font-medium text-navy-900">${r.crAcc ? `(${r.crAcc})` : ''}</td>
+          <td class="num font-semibold">${r.crAmt ? Number(r.crAmt).toLocaleString() : ''}</td>
+        </tr>
+      `).join('');
+      return `
+        <div class="overflow-x-auto rounded-lg border border-slate-300">
+          <table class="boki-table">
+            <thead>
+              <tr>
+                <th class="w-16">日付/番号</th>
+                <th>借方科目</th>
+                <th class="w-24">借方金額</th>
+                <th>貸方科目</th>
+                <th class="w-24">貸方金額</th>
+              </tr>
+            </thead>
+            <tbody>${trs}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    // ==========================================
+    // 全35問 データベース
+    // ==========================================
+    const QUESTIONS = [
+      // ---------------- CHAPTER 07 ----------------
+      {
+        id: "ch07-q01",
+        chapter: "CH07",
+        chapterName: "CHAPTER 07 帳簿 基本問題",
+        title: "問1 転記",
+        hasSheet: true,
+        prompt: `
+          <p>次の取引について仕訳をするとともに、解答用紙の勘定に転記しなさい。なお、転記にあたっては日付、相手科目、金額を記入すること。</p>
+          <ul class="list-disc pl-5 space-y-1 bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-sm">
+            <li><strong>4月5日</strong> 商品60,000円を仕入れ、代金は掛けとした。</li>
+            <li><strong>10日</strong> 商品80,000円を売り上げ、代金のうち30,000円は現金で受け取り、残額は掛けとした。</li>
+            <li><strong>18日</strong> 銀行から現金50,000円を借り入れた。</li>
+            <li><strong>20日</strong> 買掛金のうち40,000円を現金で支払った。</li>
+          </ul>
+        `,
+        materials: `
+          <div class="bg-navy-50/70 p-3.5 rounded-xl border border-navy-100 text-xs sm:text-sm">
+            <div class="font-bold text-navy-800 mb-2">【解答用紙の初期記載（4/1 前月繰越）】</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div class="bg-white p-2 rounded border border-slate-200">現金（借方）：<strong>100,000</strong></div>
+              <div class="bg-white p-2 rounded border border-slate-200">売掛金（借方）：<strong>100,000</strong></div>
+              <div class="bg-white p-2 rounded border border-slate-200">買掛金（貸方）：<strong>5,000</strong></div>
+            </div>
+          </div>
+        `,
+        answer: `
+          <div class="space-y-4">
+            <div>
+              <h4 class="font-bold text-navy-900 mb-1.5">(1) 仕訳</h4>
+              ${journalHtml([
+                { date: '4/5', drAcc: '仕入', drAmt: 60000, crAcc: '買掛金', crAmt: 60000 },
+                { date: '4/10', drAcc: '現金', drAmt: 30000, crAcc: '売上', crAmt: 80000 },
+                { date: '', drAcc: '売掛金', drAmt: 50000, crAcc: '', crAmt: '' },
+                { date: '4/18', drAcc: '現金', drAmt: 50000, crAcc: '借入金', crAmt: 50000 },
+                { date: '4/20', drAcc: '買掛金', drAmt: 40000, crAcc: '現金', crAmt: 40000 },
+              ])}
+            </div>
+            <div>
+              <h4 class="font-bold text-navy-900 mb-1.5">(2) 総勘定元帳への転記</h4>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div class="t-account">
+                  <div class="t-account-title">現 金</div>
+                  <div class="t-account-body">
+                    <div class="t-account-col space-y-1">
+                      <div class="flex justify-between"><span>4/1 前月繰越</span><span>100,000</span></div>
+                      <div class="flex justify-between font-semibold text-teal-700"><span>10 売上</span><span>30,000</span></div>
+                      <div class="flex justify-between font-semibold text-teal-700"><span>18 借入金</span><span>50,000</span></div>
+                    </div>
+                    <div class="t-account-col space-y-1">
+                      <div class="flex justify-between font-semibold text-teal-700"><span>4/20 買掛金</span><span>40,000</span></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="t-account">
+                  <div class="t-account-title">売 掛 金</div>
+                  <div class="t-account-body">
+                    <div class="t-account-col space-y-1">
+                      <div class="flex justify-between"><span>4/1 前月繰越</span><span>100,000</span></div>
+                      <div class="flex justify-between font-semibold text-teal-700"><span>10 売上</span><span>50,000</span></div>
+                    </div>
+                    <div class="t-account-col"></div>
+                  </div>
+                </div>
+
+                <div class="t-account">
+                  <div class="t-account-title">買 掛 金</div>
+                  <div class="t-account-body">
+                    <div class="t-account-col space-y-1">
+                      <div class="flex justify-between font-semibold text-teal-700"><span>4/20 現金</span><span>40,000</span></div>
+                    </div>
+                    <div class="t-account-col space-y-1">
+                      <div class="flex justify-between"><span>4/1 前月繰越</span><span>5,000</span></div>
+                      <div class="flex justify-between font-semibold text-teal-700"><span>5 仕入</span><span>60,000</span></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="t-account">
+                  <div class="t-account-title">借 入 金</div>
+                  <div class="t-account-body">
+                    <div class="t-account-col"></div>
+                    <div class="t-account-col space-y-1">
+                      <div class="flex justify-between font-semibold text-teal-700"><span>4/18 現金</span><span>50,000</span></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="t-account">
+                  <div class="t-account-title">売 上</div>
+                  <div class="t-account-body">
+                    <div class="t-account-col"></div>
+                    <div class="t-account-col space-y-1">
+                      <div class="flex justify-between font-semibold text-teal-700"><span>4/10 諸口</span><span>80,000</span></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="t-account">
+                  <div class="t-account-title">仕 入</div>
+                  <div class="t-account-body">
+                    <div class="t-account-col space-y-1">
+                      <div class="flex justify-between font-semibold text-teal-700"><span>4/5 買掛金</span><span>60,000</span></div>
+                    </div>
+                    <div class="t-account-col"></div>
+                  </div>
+                </div>
+              </div>
+              <p class="text-xs text-slate-600 mt-2 bg-white p-2.5 rounded-lg border border-slate-200">
+                💡 <strong>ポイント：</strong>4/10の売上勘定の相手科目は「現金」と「売掛金」の2つがあるため、<strong>「諸口」</strong>と記入します。
+              </p>
+            </div>
+          </div>
+        `
+      },
+      {
+        id: "ch07-q02",
+        chapter: "CH07",
+        chapterName: "CHAPTER 07 帳簿 基本問題",
+        title: "問2 小口現金出納帳-I",
+        hasSheet: true,
+        prompt: `
+          <p>次の取引を小口現金出納帳に記入し、あわせて週末における締め切りと小口現金の補給に関する記入をしなさい。なお、当社は定額資金前渡法（インプレスト・システム）を採用しており、小口現金として<strong>8,000円</strong>を受け入れている。また、小口現金の補給は小切手により、<strong>翌週の月曜日</strong>に行っている。</p>
+          <ul class="list-disc pl-5 space-y-1 bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-sm">
+            <li><strong>5月16日(月)</strong> 電車代 700円</li>
+            <li><strong>17日(火)</strong> 切手代 800円</li>
+            <li><strong>18日(水)</strong> 接待用菓子代 1,000円</li>
+            <li><strong>19日(木)</strong> タクシー代 1,800円</li>
+            <li><strong>20日(金)</strong> 事務用品代 1,200円</li>
+          </ul>
+        `,
+        materials: `
+          <div class="text-xs text-slate-600 bg-navy-50/70 p-3 rounded-xl border border-navy-100">
+            <strong>解答用紙初期値：</strong>5月16日 受入 <strong>8,000</strong>（摘要：本日補給）
+          </div>
+        `,
+        answer: `
+          <div class="space-y-3">
+            <div class="overflow-x-auto rounded-lg border border-slate-300">
+              <table class="boki-table">
+                <thead>
+                  <tr>
+                    <th rowspan="2">受入</th>
+                    <th colspan="2" rowspan="2">日付</th>
+                    <th rowspan="2">摘要</th>
+                    <th rowspan="2">支払</th>
+                    <th colspan="4">内 訳</th>
+                  </tr>
+                  <tr>
+                    <th>旅費交通費</th>
+                    <th>消耗品費</th>
+                    <th>通信費</th>
+                    <th>雑費</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td class="num">8,000</td><td class="center">5</td><td class="center">16</td><td>本日補給</td><td></td><td></td><td></td><td></td><td></td></tr>
+                  <tr><td></td><td></td><td class="center">〃</td><td>電車代</td><td class="num">700</td><td class="num">700</td><td></td><td></td><td></td></tr>
+                  <tr><td></td><td></td><td class="center">17</td><td>切手代</td><td class="num">800</td><td></td><td></td><td class="num">800</td><td></td></tr>
+                  <tr><td></td><td></td><td class="center">18</td><td>接待用菓子代</td><td class="num">1,000</td><td></td><td></td><td></td><td class="num">1,000</td></tr>
+                  <tr><td></td><td></td><td class="center">19</td><td>タクシー代</td><td class="num">1,800</td><td class="num">1,800</td><td></td><td></td><td></td></tr>
+                  <tr><td></td><td></td><td class="center">20</td><td>事務用品代</td><td class="num">1,200</td><td></td><td class="num">1,200</td><td></td><td></td></tr>
+                  <tr class="subtotal-row"><td></td><td></td><td></td><td class="center">合 計</td><td class="num">5,500</td><td class="num">2,500</td><td class="num">1,200</td><td class="num">800</td><td class="num">1,000</td></tr>
+                  <tr><td></td><td></td><td class="center">〃</td><td>次週繰越</td><td class="num font-bold text-teal-700">2,500</td><td></td><td></td><td></td><td></td></tr>
+                  <tr class="total-row"><td class="num">8,000</td><td></td><td></td><td></td><td class="num">8,000</td><td></td><td></td><td></td><td></td></tr>
+                  <tr><td class="num font-bold text-teal-700">2,500</td><td class="center">5</td><td class="center">23</td><td>前週繰越</td><td></td><td></td><td></td><td></td><td></td></tr>
+                  <tr><td class="num font-bold text-teal-700">5,500</td><td></td><td class="center">〃</td><td>本日補給</td><td></td><td></td><td></td><td></td><td></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="text-xs text-slate-600 bg-white p-2.5 rounded-lg border border-slate-200">
+              💡 <strong>解説：</strong>翌週月曜日（5/23）に補給するパターンのため、5/20に支払合計5,500円と次週繰越2,500円（8,000−5,500）を記入して締め切り、5/23に前週繰越2,500円と本日補給5,500円を記入します。
+            </p>
+          </div>
+        `
+      },
+      {
+        id: "ch07-q03",
+        chapter: "CH07",
+        chapterName: "CHAPTER 07 帳簿 基本問題",
+        title: "問3 小口現金出納帳-II",
+        hasSheet: true,
+        prompt: `
+          <p>次の取引を(1)小口現金出納帳に記入し、あわせて週末における締め切りと小口現金の補給に関する記入をしなさい。また、(2)解答用紙の日付（<strong>6/10</strong>）に行われるべき仕訳をしなさい（使用する勘定科目：<strong>[当座預金、旅費交通費、通信費、消耗品費、雑費]</strong>）。</p>
+          <p class="text-sm">なお、当社は定額資金前渡法（インプレスト・システム）を採用しており、小口現金として<strong>10,000円</strong>を受け入れている。また、小口現金の補給は小切手により、<strong>週末の金曜日</strong>に行っている。</p>
+          <ul class="list-disc pl-5 space-y-1 bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-sm">
+            <li><strong>6月6日(月)</strong> コーヒー代 1,200円</li>
+            <li><strong>7日(火)</strong> ハガキ代 950円、タクシー代 860円</li>
+            <li><strong>8日(水)</strong> 新聞代 2,400円</li>
+            <li><strong>9日(木)</strong> ボールペン代 700円</li>
+            <li><strong>10日(金)</strong> バス回数券代 2,100円、コピー用紙代 500円</li>
+          </ul>
+        `,
+        materials: `
+          <div class="text-xs text-slate-600 bg-navy-50/70 p-3 rounded-xl border border-navy-100">
+            <strong>解答用紙初期値：</strong>6月6日 受入 <strong>10,000</strong>（摘要：前週繰越）
+          </div>
+        `,
+        answer: `
+          <div class="space-y-4">
+            <div>
+              <h4 class="font-bold text-navy-900 mb-1.5">(1) 小口現金出納帳</h4>
+              <div class="overflow-x-auto rounded-lg border border-slate-300">
+                <table class="boki-table">
+                  <thead>
+                    <tr>
+                      <th rowspan="2">受入</th>
+                      <th colspan="2" rowspan="2">日付</th>
+                      <th rowspan="2">摘要</th>
+                      <th rowspan="2">支払</th>
+                      <th colspan="4">内 訳</th>
+                    </tr>
+                    <tr>
+                      <th>旅費交通費</th>
+                      <th>消耗品費</th>
+                      <th>通信費</th>
+                      <th>雑費</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td class="num">10,000</td><td class="center">6</td><td class="center">6</td><td>前週繰越</td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td></td><td></td><td class="center">〃</td><td>コーヒー代</td><td class="num">1,200</td><td></td><td></td><td></td><td class="num">1,200</td></tr>
+                    <tr><td></td><td></td><td class="center">7</td><td>ハガキ代</td><td class="num">950</td><td></td><td></td><td class="num">950</td><td></td></tr>
+                    <tr><td></td><td></td><td class="center">〃</td><td>タクシー代</td><td class="num">860</td><td class="num">860</td><td></td><td></td><td></td></tr>
+                    <tr><td></td><td></td><td class="center">8</td><td>新聞代</td><td class="num">2,400</td><td></td><td></td><td></td><td class="num">2,400</td></tr>
+                    <tr><td></td><td></td><td class="center">9</td><td>ボールペン代</td><td class="num">700</td><td></td><td class="num">700</td><td></td><td></td></tr>
+                    <tr><td></td><td></td><td class="center">10</td><td>バス回数券代</td><td class="num">2,100</td><td class="num">2,100</td><td></td><td></td><td></td></tr>
+                    <tr><td></td><td></td><td class="center">〃</td><td>コピー用紙代</td><td class="num">500</td><td></td><td class="num">500</td><td></td><td></td></tr>
+                    <tr class="subtotal-row"><td></td><td></td><td></td><td class="center">合 計</td><td class="num">8,710</td><td class="num">2,960</td><td class="num">1,200</td><td class="num">950</td><td class="num">3,600</td></tr>
+                    <tr><td class="num font-bold text-teal-700">8,710</td><td></td><td class="center">〃</td><td>本日補給</td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td></td><td></td><td class="center">〃</td><td>次週繰越</td><td class="num font-bold text-teal-700">10,000</td><td></td><td></td><td></td><td></td></tr>
+                    <tr class="total-row"><td class="num">18,710</td><td></td><td></td><td></td><td class="num">18,710</td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td class="num font-bold text-teal-700">10,000</td><td class="center">6</td><td class="center">13</td><td>前週繰越</td><td></td><td></td><td></td><td></td><td></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div>
+              <h4 class="font-bold text-navy-900 mb-1.5">(2) 6/10の仕訳（支払報告＋補給）</h4>
+              ${journalHtml([
+                { date: '6/10', drAcc: '旅費交通費', drAmt: 2960, crAcc: '当座預金', crAmt: 8710 },
+                { date: '', drAcc: '消耗品費', drAmt: 1200, crAcc: '', crAmt: '' },
+                { date: '', drAcc: '通信費', drAmt: 950, crAcc: '', crAmt: '' },
+                { date: '', drAcc: '雑費', drAmt: 3600, crAcc: '', crAmt: '' },
+              ])}
+              <p class="text-xs text-slate-600 mt-2 bg-white p-2.5 rounded-lg border border-slate-200">
+                💡 <strong>ポイント：</strong>週末の金曜日（6/10）に補給するパターンのため、合計行のすぐ下に「本日補給 8,710」を記入し、「次週繰越 10,000」で締め切ります。
+              </p>
+            </div>
+          </div>
+        `
+      },
+      {
+        id: "ch07-q04",
+        chapter: "CH07",
+        chapterName: "CHAPTER 07 帳簿 基本問題",
+        title: "問4 仕入帳・売上帳",
+        hasSheet: true,
+        prompt: `
+          <p>次の取引にもとづいて、解答用紙の仕入帳と売上帳を完成させなさい。</p>
+          <ul class="list-disc pl-5 space-y-1 bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-sm">
+            <li><strong>7月1日</strong> 甲社から次の商品を掛けで仕入れた。<br>A商品 80個(@200円)　B商品 50個(@300円)</li>
+            <li><strong>3日</strong> 1日に仕入れた商品のうち、A商品2個を返品した。</li>
+            <li><strong>7日</strong> 丙社に次の商品を掛けで売り上げた。<br>A商品 50個(@350円)　B商品 20個(@450円)</li>
+            <li><strong>10日</strong> 7日に売り上げた商品のうち、B商品3個が返品された。</li>
+            <li><strong>15日</strong> 乙社から次の商品を掛けで仕入れた。<br>C商品 20個(@500円)　D商品 30個(@750円)</li>
+            <li><strong>22日</strong> 丁社に次の商品を掛けで売り上げた。<br>C商品 5個(@700円)　D商品 10個(@900円)</li>
+          </ul>
+        `,
+        materials: ``,
+        answer: `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <h4 class="font-bold text-navy-900 mb-1.5">仕 入 帳</h4>
+              <div class="overflow-x-auto rounded-lg border border-slate-300">
+                <table class="boki-table">
+                  <thead>
+                    <tr><th colspan="2">×年</th><th>摘要</th><th>内訳</th><th>金額</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td class="center">7</td><td class="center">1</td><td>甲社　掛け</td><td></td><td></td></tr>
+                    <tr><td></td><td></td><td class="pl-4">A商品 (80個) (@200円)</td><td class="num">16,000</td><td></td></tr>
+                    <tr><td></td><td></td><td class="pl-4">B商品 (50個) (@300円)</td><td class="num">15,000</td><td class="num">31,000</td></tr>
+                    <tr><td></td><td class="center">3</td><td>甲社　掛け返品</td><td></td><td></td></tr>
+                    <tr><td></td><td></td><td class="pl-4">A商品 (2個) (@200円)</td><td></td><td class="num">400</td></tr>
+                    <tr><td></td><td class="center">15</td><td>乙社　掛け</td><td></td><td></td></tr>
+                    <tr><td></td><td></td><td class="pl-4">C商品 (20個) (@500円)</td><td class="num">10,000</td><td></td></tr>
+                    <tr><td></td><td></td><td class="pl-4">D商品 (30個) (@750円)</td><td class="num">22,500</td><td class="num">32,500</td></tr>
+                    <tr class="subtotal-row"><td></td><td class="center">31</td><td class="center">総仕入高</td><td></td><td class="num">63,500</td></tr>
+                    <tr><td></td><td class="center">〃</td><td class="center">返品高</td><td></td><td class="num">400</td></tr>
+                    <tr class="total-row"><td></td><td></td><td class="center">純仕入高</td><td></td><td class="num text-teal-700">63,100</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div>
+              <h4 class="font-bold text-navy-900 mb-1.5">売 上 帳</h4>
+              <div class="overflow-x-auto rounded-lg border border-slate-300">
+                <table class="boki-table">
+                  <thead>
+                    <tr><th colspan="2">×年</th><th>摘要</th><th>内訳</th><th>金額</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td class="center">7</td><td class="center">7</td><td>丙社　掛け</td><td></td><td></td></tr>
+                    <tr><td></td><td></td><td class="pl-4">A商品 (50個) (@350円)</td><td class="num">17,500</td><td></td></tr>
+                    <tr><td></td><td></td><td class="pl-4">B商品 (20個) (@450円)</td><td class="num">9,000</td><td class="num">26,500</td></tr>
+                    <tr><td></td><td class="center">10</td><td>丙社　掛け返品</td><td></td><td></td></tr>
+                    <tr><td></td><td></td><td class="pl-4">B商品 (3個) (@450円)</td><td></td><td class="num">1,350</td></tr>
+                    <tr><td></td><td class="center">22</td><td>丁社　掛け</td><td></td><td></td></tr>
+                    <tr><td></td><td></td><td class="pl-4">C商品 (5個) (@700円)</td><td class="num">3,500</td><td></td></tr>
+                    <tr><td></td><td></td><td class="pl-4">D商品 (10個) (@900円)</td><td class="num">9,000</td><td class="num">12,500</td></tr>
+                    <tr class="subtotal-row"><td></td><td class="center">31</td><td class="center">総売上高</td><td></td><td class="num">39,000</td></tr>
+                    <tr><td></td><td class="center">〃</td><td class="center">返品高</td><td></td><td class="num">1,350</td></tr>
+                    <tr class="total-row"><td></td><td></td><td class="center">純売上高</td><td></td><td class="num text-teal-700">37,650</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `
+      },
+      {
+        id: "ch07-q05",
+        chapter: "CH07",
+        chapterName: "CHAPTER 07 帳簿 基本問題",
+        title: "問5 手形記入帳-I",
+        hasSheet: true,
+        prompt: `
+          <p>次の帳簿の(1)名称を答え、(2)解答用紙の日付（<strong>7/9、8/6、10/9</strong>）に行われるべき仕訳をしなさい。勘定科目は以下の中からもっとも適当なものを選ぶこと。</p>
+          <p class="text-xs sm:text-sm font-semibold text-navy-800 bg-slate-100 px-3 py-2 rounded-lg">
+            [勘定科目：当座預金、受取手形、売掛金、支払手形、買掛金、売上、仕入]
+          </p>
+        `,
+        materials: `
+          <div class="overflow-x-auto rounded-lg border border-slate-300">
+            <table class="boki-table text-xs">
+              <thead>
+                <tr>
+                  <th>×年</th>
+                  <th>手形種類</th>
+                  <th>手形番号</th>
+                  <th>摘要</th>
+                  <th>支払人</th>
+                  <th>振出人または裏書人</th>
+                  <th>振出日</th>
+                  <th>満期日</th>
+                  <th>支払場所</th>
+                  <th>手形金額</th>
+                  <th>てん末（月日・摘要）</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="center">7/9</td>
+                  <td class="center">約手</td>
+                  <td class="center">15</td>
+                  <td>売上</td>
+                  <td>C社</td>
+                  <td>C社</td>
+                  <td class="center">7/9</td>
+                  <td class="center">10/9</td>
+                  <td>東南銀行</td>
+                  <td class="num">50,000</td>
+                  <td>10/9　入金</td>
+                </tr>
+                <tr>
+                  <td class="center">8/6</td>
+                  <td class="center">約手</td>
+                  <td class="center">24</td>
+                  <td>売掛金</td>
+                  <td>F社</td>
+                  <td>F社</td>
+                  <td class="center">8/6</td>
+                  <td class="center">11/6</td>
+                  <td>北西銀行</td>
+                  <td class="num">80,000</td>
+                  <td></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        `,
+        answer: `
+          <div class="space-y-4">
+            <div class="bg-white p-3.5 rounded-xl border border-slate-300">
+              <span class="font-bold text-navy-900">(1) 帳簿の名称：</span>
+              <span class="text-lg font-bold text-teal-700">受取手形</span>記入帳
+            </div>
+            <div>
+              <h4 class="font-bold text-navy-900 mb-1.5">(2) 各日付の仕訳</h4>
+              ${journalHtml([
+                { date: '7/9', drAcc: '受取手形', drAmt: 50000, crAcc: '売上', crAmt: 50000 },
+                { date: '8/6', drAcc: '受取手形', drAmt: 80000, crAcc: '売掛金', crAmt: 80000 },
+                { date: '10/9', drAcc: '当座預金', drAmt: 50000, crAcc: '受取手形', crAmt: 50000 },
+              ])}
+              <p class="text-xs text-slate-600 mt-2 bg-white p-2.5 rounded-lg border border-slate-200">
+                💡 <strong>解説：</strong>振出人・支払人が取引先（C社・F社）になっているため、当社が受け取った手形（受取手形記入帳）です。10/9は満期日に入金されたため当座預金が増加します。
+              </p>
+            </div>
+          </div>
+        `
+      },
+      {
+        id: "ch07-q06",
+        chapter: "CH07",
+        chapterName: "CHAPTER 07 帳簿 基本問題",
+        title: "問6 手形記入帳-II",
+        hasSheet: true,
+        prompt: `
+          <p>次の帳簿の(1)名称を答え、(2)解答用紙の日付（<strong>9/26、12/26</strong>）に行われるべき仕訳をしなさい。勘定科目は以下の中からもっとも適当なものを選ぶこと。</p>
+          <p class="text-xs sm:text-sm font-semibold text-navy-800 bg-slate-100 px-3 py-2 rounded-lg">
+            [勘定科目：当座預金、受取手形、売掛金、支払手形、買掛金、売上、仕入]
+          </p>
+        `,
+        materials: `
+          <div class="overflow-x-auto rounded-lg border border-slate-300">
+            <table class="boki-table text-xs">
+              <thead>
+                <tr>
+                  <th>×年</th>
+                  <th>手形種類</th>
+                  <th>手形番号</th>
+                  <th>摘要</th>
+                  <th>受取人</th>
+                  <th>振出人</th>
+                  <th>振出日</th>
+                  <th>満期日</th>
+                  <th>支払場所</th>
+                  <th>手形金額</th>
+                  <th>てん末（月日・摘要）</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="center">9/26</td>
+                  <td class="center">約手</td>
+                  <td class="center">35</td>
+                  <td>仕入</td>
+                  <td>J社</td>
+                  <td>当社</td>
+                  <td class="center">9/26</td>
+                  <td class="center">12/26</td>
+                  <td>北西銀行</td>
+                  <td class="num">60,000</td>
+                  <td>12/26　支払</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        `,
+        answer: `
+          <div class="space-y-4">
+            <div class="bg-white p-3.5 rounded-xl border border-slate-300">
+              <span class="font-bold text-navy-900">(1) 帳簿の名称：</span>
+              <span class="text-lg font-bold text-teal-700">支払手形</span>記入帳
+            </div>
+            <div>
+              <h4 class="font-bold text-navy-900 mb-1.5">(2) 各日付の仕訳</h4>
+              ${journalHtml([
+                { date: '9/26', drAcc: '仕入', drAmt: 60000, crAcc: '支払手形', crAmt: 60000 },
+                { date: '12/26', drAcc: '支払手形', drAmt: 60000, crAcc: '当座預金', crAmt: 60000 },
+              ])}
+              <p class="text-xs text-slate-600 mt-2 bg-white p-2.5 rounded-lg border border-slate-200">
+                💡 <strong>解説：</strong>振出人が「当社」となっているため、支払手形記入帳です。12/26の満期日に当座預金口座から引き落とされています。
+              </p>
+            </div>
+          </div>
+        `
+      },
+      {
+        id: "ch07-q07",
+        chapter: "CH07",
+        chapterName: "CHAPTER 07 帳簿 基本問題",
+        title: "問7 売掛金元帳",
+        hasSheet: true,
+        prompt: `
+          <p>次の取引を売掛金元帳（<strong>丙社</strong>）に記入し、締め切りなさい。</p>
+          <ul class="list-disc pl-5 space-y-1 bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-sm">
+            <li><strong>7月1日</strong> 売掛金の前月繰越額 250,000円（内訳：<strong>丙社 150,000円</strong>、丁社 100,000円）</li>
+            <li><strong>5日</strong> 丙社に商品80,000円を掛けで売り上げた。</li>
+            <li><strong>8日</strong> 丁社に商品50,000円を掛けで売り上げた。</li>
+            <li><strong>9日</strong> 丙社に掛けで売り上げた商品のうち5,000円が返品された。</li>
+            <li><strong>15日</strong> 丙社に商品20,000円を売り上げ、代金は現金で受け取った。</li>
+            <li><strong>25日</strong> 丙社に対する売掛金60,000円と丁社に対する売掛金30,000円を回収し、当座預金口座に預け入れた。</li>
+          </ul>
+        `,
+        materials: ``,
+        answer: `
+          <div class="space-y-3">
+            <h4 class="font-bold text-navy-900">売掛金元帳　丙社</h4>
+            <div class="overflow-x-auto rounded-lg border border-slate-300">
+              <table class="boki-table">
+                <thead>
+                  <tr><th colspan="2">×年</th><th>摘要</th><th>借方</th><th>貸方</th><th>借/貸</th><th>残高</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td class="center">7</td><td class="center">1</td><td>前月繰越</td><td class="num">150,000</td><td></td><td class="center">借</td><td class="num">150,000</td></tr>
+                  <tr><td></td><td class="center">5</td><td>売上</td><td class="num">80,000</td><td></td><td class="center">借</td><td class="num">230,000</td></tr>
+                  <tr><td></td><td class="center">9</td><td>売上戻り</td><td></td><td class="num">5,000</td><td class="center">借</td><td class="num">225,000</td></tr>
+                  <tr><td></td><td class="center">25</td><td>当座預金</td><td></td><td class="num">60,000</td><td class="center">借</td><td class="num">165,000</td></tr>
+                  <tr><td></td><td class="center">31</td><td>次月繰越</td><td></td><td class="num font-bold text-teal-700">165,000</td><td class="center">借</td><td class="num">0</td></tr>
+                  <tr class="total-row"><td></td><td></td><td></td><td class="num">230,000</td><td class="num">230,000</td><td></td><td></td></tr>
+                  <tr><td class="center">8</td><td class="center">1</td><td>前月繰越</td><td class="num font-bold text-teal-700">165,000</td><td></td><td class="center">借</td><td class="num">165,000</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="text-xs text-slate-600 bg-white p-2.5 rounded-lg border border-slate-200">
+              💡 <strong>ひっかけ注意：</strong>8日の丁社への売上と、15日の現金売上は、丙社に対する売掛金の増減ではないため記入しません。
+            </p>
+          </div>
+        `
+      },
+      {
+        id: "ch07-q08",
+        chapter: "CH07",
+        chapterName: "CHAPTER 07 帳簿 基本問題",
+        title: "問8 買掛金元帳",
+        hasSheet: true,
+        prompt: `
+          <p>次の取引を買掛金元帳（<strong>Y社</strong>）に記入し、締め切りなさい。</p>
+          <ul class="list-disc pl-5 space-y-1 bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-sm">
+            <li><strong>7月1日</strong> 買掛金の前月繰越額 100,000円（内訳：X社 60,000円、<strong>Y社 40,000円</strong>）</li>
+            <li><strong>4日</strong> X社から商品20,000円を掛けで仕入れた。</li>
+            <li><strong>10日</strong> Y社から商品50,000円を仕入れ、代金のうち10,000円は小切手を振り出して支払い、残額は掛けとした。</li>
+            <li><strong>12日</strong> Y社から仕入れた商品について、品違いにつき1,000円を返品した。なお、同額の買掛金を減額することにした。</li>
+            <li><strong>20日</strong> X社に対する買掛金30,000円を小切手を振り出して支払った。</li>
+            <li><strong>25日</strong> Y社に対する買掛金25,000円を小切手を振り出して支払った。</li>
+          </ul>
+        `,
+        materials: ``,
+        answer: `
+          <div class="space-y-3">
+            <h4 class="font-bold text-navy-900">買掛金元帳　Y社</h4>
+            <div class="overflow-x-auto rounded-lg border border-slate-300">
+              <table class="boki-table">
+                <thead>
+                  <tr><th colspan="2">×年</th><th>摘要</th><th>借方</th><th>貸方</th><th>借/貸</th><th>残高</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td class="center">7</td><td class="center">1</td><td>前月繰越</td><td></td><td class="num">40,000</td><td class="center">貸</td><td class="num">40,000</td></tr>
+                  <tr><td></td><td class="center">10</td><td>仕入（または諸口）</td><td></td><td class="num">40,000</td><td class="center">貸</td><td class="num">80,000</td></tr>
+                  <tr><td></td><td class="center">12</td><td>仕入戻し</td><td class="num">1,000</td><td></td><td class="center">貸</td><td class="num">79,000</td></tr>
+                  <tr><td></td><td class="center">25</td><td>当座預金</td><td class="num">25,000</td><td></td><td class="center">貸</td><td class="num">54,000</td></tr>
+                  <tr><td></td><td class="center">31</td><td>次月繰越</td><td class="num font-bold text-teal-700">54,000</td><td></td><td class="center">貸</td><td class="num">0</td></tr>
+                  <tr class="total-row"><td></td><td></td><td></td><td class="num">80,000</td><td class="num">80,000</td><td></td><td></td></tr>
+                  <tr><td class="center">8</td><td class="center">1</td><td>前月繰越</td><td></td><td class="num font-bold text-teal-700">54,000</td><td class="center">貸</td><td class="num">54,000</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="text-xs text-slate-600 bg-white p-2.5 rounded-lg border border-slate-200">
+              💡 <strong>ポイント：</strong>10日は50,000円のうち10,000円を小切手で支払っているため、掛け（買掛金の増加）は差額の<strong>40,000円</strong>です。X社の取引は記入しません。
+            </p>
+          </div>
+        `
+      },
+      {
+        id: "ch07-q09",
+        chapter: "CH07",
+        chapterName: "CHAPTER 07 帳簿 基本問題",
+        title: "問9 商品有高帳-I（先入先出法）",
+        hasSheet: true,
+        prompt: `
+          <p>次の資料にもとづいて、<strong>先入先出法</strong>により商品有高帳の記入をしなさい。なお、<strong>仕入戻しについては払出欄に記入すること</strong>。前月繰越額は解答用紙に記載済みである。</p>
+          <ul class="list-disc pl-5 space-y-1 bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-sm">
+            <li><strong>8月8日</strong> 仕入　50個 @500円</li>
+            <li><strong>10日</strong> 売上　40個 @700円</li>
+            <li><strong>17日</strong> 仕入　70個 @550円</li>
+            <li><strong>19日</strong> 仕入戻し　10個 @550円（17日仕入分）</li>
+            <li><strong>20日</strong> 売上　65個 @720円</li>
+          </ul>
+        `,
+        materials: `
+          <div class="text-xs text-slate-600 bg-navy-50/70 p-3 rounded-xl border border-navy-100">
+            <strong>解答用紙初期値：</strong>8月1日 前月繰越　受入・残高ともに <strong>数量 10 / 単価 450 / 金額 4,500</strong>
+          </div>
+        `,
+        answer: `
+          <div class="space-y-3">
+            <h4 class="font-bold text-navy-900">商品有高帳（先入先出法）　A商品</h4>
+            <div class="overflow-x-auto rounded-lg border border-slate-300">
+              <table class="boki-table text-xs">
+                <thead>
+                  <tr>
+                    <th rowspan="2">日付</th>
+                    <th rowspan="2">摘要</th>
+                    <th colspan="3">受 入</th>
+                    <th colspan="3">払 出</th>
+                    <th colspan="3">残 高</th>
+                  </tr>
+                  <tr>
+                    <th>数量</th><th>単価</th><th>金額</th>
+                    <th>数量</th><th>単価</th><th>金額</th>
+                    <th>数量</th><th>単価</th><th>金額</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td class="center">8/1</td><td>前月繰越</td><td class="num">10</td><td class="num">450</td><td class="num">4,500</td><td></td><td></td><td></td><td class="num">10</td><td class="num">450</td><td class="num">4,500</td></tr>
+                  <tr><td class="center" rowspan="2">8</td><td rowspan="2">仕入</td><td class="num" rowspan="2">50</td><td class="num" rowspan="2">500</td><td class="num" rowspan="2">25,000</td><td rowspan="2"></td><td rowspan="2"></td><td rowspan="2"></td><td class="num">10</td><td class="num">450</td><td class="num">4,500</td></tr>
+                  <tr><td class="num">50</td><td class="num">500</td><td class="num">25,000</td></tr>
+                  <tr><td class="center" rowspan="2">10</td><td rowspan="2">売上</td><td rowspan="2"></td><td rowspan="2"></td><td rowspan="2"></td><td class="num">10</td><td class="num">450</td><td class="num">4,500</td><td class="num" rowspan="2">20</td><td class="num" rowspan="2">500</td><td class="num" rowspan="2">10,000</td></tr>
+                  <tr><td class="num">30</td><td class="num">500</td><td class="num">15,000</td></tr>
+                  <tr><td class="center" rowspan="2">17</td><td rowspan="2">仕入</td><td class="num" rowspan="2">70</td><td class="num" rowspan="2">550</td><td class="num" rowspan="2">38,500</td><td rowspan="2"></td><td rowspan="2"></td><td rowspan="2"></td><td class="num">20</td><td class="num">500</td><td class="num">10,000</td></tr>
+                  <tr><td class="num">70</td><td class="num">550</td><td class="num">38,500</td></tr>
+                  <tr><td class="center" rowspan="2">19</td><td rowspan="2">仕入戻し</td><td rowspan="2"></td><td rowspan="2"></td><td rowspan="2"></td><td class="num" rowspan="2">10</td><td class="num" rowspan="2">550</td><td class="num" rowspan="2">5,500</td><td class="num">20</td><td class="num">500</td><td class="num">10,000</td></tr>
+                  <tr><td class="num">60</td><td class="num">550</td><td class="num">33,000</td></tr>
+                  <tr><td class="center" rowspan="2">20</td><td rowspan="2">売上</td><td rowspan="2"></td><td rowspan="2"></td><td rowspan="2"></td><td class="num">20</td><td class="num">500</td><td class="num">10,000</td><td class="num" rowspan="2">15</td><td class="num" rowspan="2">550</td><td class="num" rowspan="2">8,250</td></tr>
+                  <tr><td class="num">45</td><td class="num">550</td><td class="num">24,750</td></tr>
+                  <tr><td class="center">31</td><td>次月繰越</td><td></td><td></td><td></td><td class="num font-bold text-teal-700">15</td><td class="num">550</td><td class="num font-bold text-teal-700">8,250</td><td></td><td></td><td></td></tr>
+                  <tr class="total-row"><td></td><td></td><td class="num">130</td><td></td><td class="num">68,000</td><td class="num">130</td><td></td><td class="num">68,000</td><td></td><td></td><td></td></tr>
+                  <tr><td class="center">9/1</td><td>前月繰越</td><td class="num">15</td><td class="num">550</td><td class="num">8,250</td><td></td><td></td><td></td><td class="num">15</td><td class="num">550</td><td class="num">8,250</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="text-xs text-slate-600 bg-white p-2.5 rounded-lg border border-slate-200">
+              💡 <strong>注意：</strong>商品有高帳はすべて<strong>原価（仕入単価）</strong>で記入します。売価（@700円、@720円）は使いません。
+            </p>
+          </div>
+        `
+      },
+      {
+        id: "ch07-q10",
+        chapter: "CH07",
+        chapterName: "CHAPTER 07 帳簿 基本問題",
+        title: "問10 商品有高帳-II（移動平均法）",
+        hasSheet: true,
+        prompt: `
+          <p>次の資料にもとづいて、(1)<strong>移動平均法</strong>により商品有高帳の記入を行い、(2)売上総利益を計算しなさい。なお、前月繰越額は解答用紙に記載済みである。</p>
+          <ul class="list-disc pl-5 space-y-1 bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-sm">
+            <li><strong>9月5日</strong> 仕入　40個 @215円</li>
+            <li><strong>7日</strong> 売上　50個 @400円</li>
+            <li><strong>12日</strong> 仕入　90個 @220円</li>
+            <li><strong>20日</strong> 売上　85個 @450円</li>
+          </ul>
+        `,
+        materials: `
+          <div class="text-xs text-slate-600 bg-navy-50/70 p-3 rounded-xl border border-navy-100">
+            <strong>解答用紙初期値：</strong>9月1日 前月繰越　受入・残高ともに <strong>数量 20 / 単価 200 / 金額 4,000</strong>
+          </div>
+        `,
+        answer: `
+          <div class="space-y-4">
+            <div>
+              <h4 class="font-bold text-navy-900 mb-1.5">(1) 商品有高帳（移動平均法）　B商品</h4>
+              <div class="overflow-x-auto rounded-lg border border-slate-300">
+                <table class="boki-table text-xs">
+                  <thead>
+                    <tr>
+                      <th rowspan="2">日付</th>
+                      <th rowspan="2">摘要</th>
+                      <th colspan="3">受 入</th>
+                      <th colspan="3">払 出</th>
+                      <th colspan="3">残 高</th>
+                    </tr>
+                    <tr>
+                      <th>数量</th><th>単価</th><th>金額</th>
+                      <th>数量</th><th>単価</th><th>金額</th>
+                      <th>数量</th><th>単価</th><th>金額</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td class="center">9/1</td><td>前月繰越</td><td class="num">20</td><td class="num">200</td><td class="num">4,000</td><td></td><td></td><td></td><td class="num">20</td><td class="num">200</td><td class="num">4,000</td></tr>
+                    <tr><td class="center">5</td><td>仕入</td><td class="num">40</td><td class="num">215</td><td class="num">8,600</td><td></td><td></td><td></td><td class="num">60</td><td class="num font-bold text-teal-700">210</td><td class="num">12,600</td></tr>
+                    <tr><td class="center">7</td><td>売上</td><td></td><td></td><td></td><td class="num">50</td><td class="num">210</td><td class="num">10,500</td><td class="num">10</td><td class="num">210</td><td class="num">2,100</td></tr>
+                    <tr><td class="center">12</td><td>仕入</td><td class="num">90</td><td class="num">220</td><td class="num">19,800</td><td></td><td></td><td></td><td class="num">100</td><td class="num font-bold text-teal-700">219</td><td class="num">21,900</td></tr>
+                    <tr><td class="center">20</td><td>売上</td><td></td><td></td><td></td><td class="num">85</td><td class="num">219</td><td class="num">18,615</td><td class="num">15</td><td class="num">219</td><td class="num">3,285</td></tr>
+                    <tr><td class="center">30</td><td>次月繰越</td><td></td><td></td><td></td><td class="num">15</td><td class="num">219</td><td class="num">3,285</td><td></td><td></td><td></td></tr>
+                    <tr class="total-row"><td></td><td></td><td class="num">150</td><td></td><td class="num">32,400</td><td class="num">150</td><td></td><td class="num">32,400</td><td></td><td></td><td></td></tr>
+                    <tr><td class="center">10/1</td><td>前月繰越</td><td class="num">15</td><td class="num">219</td><td class="num">3,285</td><td></td><td></td><td></td><td class="num">15</td><td class="num">219</td><td class="num">3,285</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="bg-white p-3.5 rounded-xl border border-slate-300 space-y-1 text-sm">
+                <div class="font-bold text-navy-900 border-b pb-1 mb-1">売上原価の計算</div>
+                <div class="flex justify-between"><span>月初商品棚卸高：</span><strong>4,000円</strong></div>
+                <div class="flex justify-between"><span>当月純仕入額：</span><strong>28,400円</strong> <span class="text-xs text-slate-500">(8,600+19,800)</span></div>
+                <div class="flex justify-between"><span>月末商品棚卸高：</span><strong>3,285円</strong></div>
+                <div class="flex justify-between text-teal-700 font-bold pt-1 border-t"><span>売上原価：</span><span>29,115円</span></div>
+              </div>
+              <div class="bg-white p-3.5 rounded-xl border border-slate-300 space-y-1 text-sm">
+                <div class="font-bold text-navy-900 border-b pb-1 mb-1">売上総利益の計算</div>
+                <div class="flex justify-between"><span>売上高：</span><strong>58,250円</strong> <span class="text-xs text-slate-500">(50×400+85×450)</span></div>
+                <div class="flex justify-between"><span>売上原価：</span><strong>29,115円</strong></div>
+                <div class="flex justify-between text-teal-700 font-bold pt-1 border-t"><span>売上総利益：</span><span>29,135円</span></div>
+              </div>
+            </div>
+          </div>
+        `
+      },
+      {
+        id: "ch07-q11",
+        chapter: "CH07",
+        chapterName: "CHAPTER 07 帳簿 基本問題",
+        title: "問11 補助簿の選択",
+        hasSheet: true,
+        prompt: `
+          <p>当社は解答用紙に示した補助簿を用いている。次の取引はどの補助簿に記入されるか、○印をつけなさい。</p>
+          <ol class="list-decimal pl-5 space-y-1.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-sm">
+            <li>商品50,000円を売り上げ、代金は掛けとした。</li>
+            <li>商品30,000円を仕入れ、代金のうち10,000円は小切手を振り出して支払い、残額は掛けとした。</li>
+            <li>以前に掛けで仕入れた商品について、品違いにつき1,000円を返品した。なお、同額を買掛金から減額する。</li>
+            <li>さきに振り出した約束手形100,000円の満期日が到来し、当座預金口座から引き落とされた。</li>
+            <li>備品120,000円を購入し、代金は小切手を振り出して支払った。</li>
+          </ol>
+        `,
+        materials: ``,
+        answer: `
+          <div class="space-y-3">
+            <div class="overflow-x-auto rounded-lg border border-slate-300">
+              <table class="boki-table">
+                <thead>
+                  <tr>
+                    <th class="text-left">補助簿 ＼ 取引</th>
+                    <th>(1)</th><th>(2)</th><th>(3)</th><th>(4)</th><th>(5)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td>当座預金出納帳</td><td class="center"></td><td class="center font-bold text-teal-700">○</td><td class="center"></td><td class="center font-bold text-teal-700">○</td><td class="center font-bold text-teal-700">○</td></tr>
+                  <tr><td>売上帳</td><td class="center font-bold text-teal-700">○</td><td class="center"></td><td class="center"></td><td class="center"></td><td class="center"></td></tr>
+                  <tr><td>仕入帳</td><td class="center"></td><td class="center font-bold text-teal-700">○</td><td class="center font-bold text-teal-700">○</td><td class="center"></td><td class="center"></td></tr>
+                  <tr><td>受取手形記入帳</td><td class="center"></td><td class="center"></td><td class="center"></td><td class="center"></td><td class="center"></td></tr>
+                  <tr><td>支払手形記入帳</td><td class="center"></td><td class="center"></td><td class="center"></td><td class="center font-bold text-teal-700">○</td><td class="center"></td></tr>
+                  <tr><td>売掛金元帳</td><td class="center font-bold text-teal-700">○</td><td class="center"></td><td class="center"></td><td class="center"></td><td class="center"></td></tr>
+                  <tr><td>買掛金元帳</td><td class="center"></td><td class="center font-bold text-teal-700">○</td><td class="center font-bold text-teal-700">○</td><td class="center"></td><td class="center"></td></tr>
+                  <tr><td>商品有高帳</td><td class="center font-bold text-teal-700">○</td><td class="center font-bold text-teal-700">○</td><td class="center font-bold text-teal-700">○</td><td class="center"></td><td class="center"></td></tr>
+                  <tr><td>固定資産台帳</td><td class="center"></td><td class="center"></td><td class="center"></td><td class="center"></td><td class="center font-bold text-teal-700">○</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="text-xs text-slate-600 bg-white p-2.5 rounded-lg border border-slate-200">
+              💡 <strong>ポイント：</strong>(4)手形の決済時は、支払手形記入帳の「てん末」欄にも記入するため○がつきます。(5)備品は商品ではないため、仕入帳・商品有高帳には記入しません。
+            </p>
+          </div>
+        `
+      },
+
+      // ---------------- CHAPTER 08 ----------------
+      {
+        id: "ch08-q01",
+        chapter: "CH08",
+        chapterName: "CHAPTER 08 試算表 基本問題",
+        title: "問 合計残高試算表",
+        hasSheet: true,
+        prompt: `
+          <p>次の資料にもとづいて、<strong>6月末現在の合計残高試算表</strong>を完成させなさい。</p>
+          <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-sm space-y-1">
+            <div class="font-bold text-navy-900 mb-1">[資料2] 6月中の取引</div>
+            <ul class="list-disc pl-5 space-y-1">
+              <li><strong>6月1日</strong> X社から商品12,000円を仕入れ、代金のうち2,000円は現金で支払い、残額は掛けとした。</li>
+              <li><strong>2日</strong> 備品40,000円を購入し、代金は翌月末日払いとした。</li>
+              <li><strong>6日</strong> 甲社に商品12,600円を売り上げ、代金は掛けとした。</li>
+              <li><strong>24日</strong> 従業員の給料8,000円を現金で支給した。</li>
+              <li><strong>30日</strong> 甲社に対する売掛金10,000円を同社振出の小切手で回収した。</li>
+            </ul>
+          </div>
+        `,
+        materials: `
+          <div>
+            <div class="font-bold text-xs text-navy-800 mb-1">[資料1] 5月末現在の合計試算表（×1年5月31日）</div>
+            <div class="overflow-x-auto rounded-lg border border-slate-300 max-w-md">
+              <table class="boki-table text-xs">
+                <thead><tr><th>借方</th><th>勘定科目</th><th>貸方</th></tr></thead>
+                <tbody>
+                  <tr><td class="num">146,500</td><td class="center font-semibold">現 金</td><td class="num">67,500</td></tr>
+                  <tr><td class="num">34,000</td><td class="center font-semibold">売 掛 金</td><td class="num">11,000</td></tr>
+                  <tr><td class="num">100,000</td><td class="center font-semibold">備 品</td><td></td></tr>
+                  <tr><td class="num">11,000</td><td class="center font-semibold">買 掛 金</td><td class="num">73,000</td></tr>
+                  <tr><td class="num">7,000</td><td class="center font-semibold">未 払 金</td><td class="num">8,000</td></tr>
+                  <tr><td></td><td class="center font-semibold">資 本 金</td><td class="num">80,000</td></tr>
+                  <tr><td></td><td class="center font-semibold">繰越利益剰余金</td><td class="num">25,000</td></tr>
+                  <tr><td></td><td class="center font-semibold">売 上</td><td class="num">193,000</td></tr>
+                  <tr><td class="num">84,000</td><td class="center font-semibold">仕 入</td><td></td></tr>
+                  <tr><td class="num">75,000</td><td class="center font-semibold">給 料</td><td></td></tr>
+                  <tr class="total-row"><td class="num">457,500</td><td></td><td class="num">457,500</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `,
+        answer: `
+          <div class="space-y-4">
+            <div>
+              <h4 class="font-bold text-navy-900 mb-1.5">1. 6月中の取引の仕訳</h4>
+              ${journalHtml([
+                { date: '6/1', drAcc: '仕入', drAmt: 12000, crAcc: '現金', crAmt: 2000 },
+                { date: '', drAcc: '', drAmt: '', crAcc: '買掛金', crAmt: 10000 },
+                { date: '6/2', drAcc: '備品', drAmt: 40000, crAcc: '未払金', crAmt: 40000 },
+                { date: '6/6', drAcc: '売掛金', drAmt: 12600, crAcc: '売上', crAmt: 12600 },
+                { date: '6/24', drAcc: '給料', drAmt: 8000, crAcc: '現金', crAmt: 8000 },
+                { date: '6/30', drAcc: '現金', drAmt: 10000, crAcc: '売掛金', crAmt: 10000 },
+              ])}
+            </div>
+            <div>
+              <h4 class="font-bold text-navy-900 mb-1.5">2. 合計残高試算表（×1年6月30日）</h4>
+              <div class="overflow-x-auto rounded-lg border border-slate-300">
+                <table class="boki-table">
+                  <thead>
+                    <tr>
+                      <th>借方残高</th><th>借方合計</th><th>勘定科目</th><th>貸方合計</th><th>貸方残高</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td class="num font-bold text-teal-700">79,000</td><td class="num">156,500</td><td class="center font-semibold">現 金</td><td class="num">77,500</td><td></td></tr>
+                    <tr><td class="num font-bold text-teal-700">25,600</td><td class="num">46,600</td><td class="center font-semibold">売 掛 金</td><td class="num">21,000</td><td></td></tr>
+                    <tr><td class="num font-bold text-teal-700">140,000</td><td class="num">140,000</td><td class="center font-semibold">備 品</td><td></td><td></td></tr>
+                    <tr><td></td><td class="num">11,000</td><td class="center font-semibold">買 掛 金</td><td class="num">83,000</td><td class="num font-bold text-teal-700">72,000</td></tr>
+                    <tr><td></td><td class="num">7,000</td><td class="center font-semibold">未 払 金</td><td class="num">48,000</td><td class="num font-bold text-teal-700">41,000</td></tr>
+                    <tr><td></td><td></td><td class="center font-semibold">資 本 金</td><td class="num">80,000</td><td class="num font-bold text-teal-700">80,000</td></tr>
+                    <tr><td></td><td></td><td class="center font-semibold">繰越利益剰余金</td><td class="num">25,000</td><td class="num font-bold text-teal-700">25,000</td></tr>
+                    <tr><td></td><td></td><td class="center font-semibold">売 上</td><td class="num">205,600</td><td class="num font-bold text-teal-700">205,600</td></tr>
+                    <tr><td class="num font-bold text-teal-700">96,000</td><td class="num">96,000</td><td class="center font-semibold">仕 入</td><td></td><td></td></tr>
+                    <tr><td class="num font-bold text-teal-700">83,000</td><td class="num">83,000</td><td class="center font-semibold">給 料</td><td></td><td></td></tr>
+                    <tr class="total-row"><td class="num">423,600</td><td class="num">540,100</td><td></td><td class="num">540,100</td><td class="num">423,600</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `
+      },
+
+      // ---------------- CHAPTER 09 ----------------
+      {
+        id: "ch09-q01",
+        chapter: "CH09",
+        chapterName: "CHAPTER 09 伝票と仕訳日計表 基本問題",
+        title: "問1 三伝票制-I",
+        hasSheet: false,
+        prompt: `
+          <p>当社は入金伝票、出金伝票、振替伝票の3種類の伝票を用いている。次の(1)、(2)はそれぞれある1つの取引を伝票に記入したものである。それぞれの取引を推定し、仕訳をしなさい。</p>
+        `,
+        materials: `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm">
+            <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2">
+              <div class="font-bold text-navy-900">(1)</div>
+              <div class="bg-white p-2.5 rounded border border-slate-300">
+                <div class="font-bold text-center border-b pb-1 mb-1">入金伝票（×1年4月1日）</div>
+                <div class="flex justify-between"><span>科目：<strong>売上</strong></span><span>金額：<strong>20,000</strong></span></div>
+              </div>
+              <div class="bg-white p-2.5 rounded border border-slate-300">
+                <div class="font-bold text-center border-b pb-1 mb-1">振替伝票（×1年4月1日）</div>
+                <div class="flex justify-between"><span>借方：<strong>売掛金 30,000</strong></span><span>貸方：<strong>売上 30,000</strong></span></div>
+              </div>
+            </div>
+
+            <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2">
+              <div class="font-bold text-navy-900">(2)</div>
+              <div class="bg-white p-2.5 rounded border border-slate-300">
+                <div class="font-bold text-center border-b pb-1 mb-1">出金伝票（×1年4月1日）</div>
+                <div class="flex justify-between"><span>科目：<strong>買掛金</strong></span><span>金額：<strong>10,000</strong></span></div>
+              </div>
+              <div class="bg-white p-2.5 rounded border border-slate-300">
+                <div class="font-bold text-center border-b pb-1 mb-1">振替伝票（×1年4月1日）</div>
+                <div class="flex justify-between"><span>借方：<strong>仕入 50,000</strong></span><span>貸方：<strong>買掛金 50,000</strong></span></div>
+              </div>
+            </div>
+          </div>
+        `,
+        answer: `
+          <div class="space-y-4">
+            ${journalHtml([
+              { date: '(1)', drAcc: '現金', drAmt: 20000, crAcc: '売上', crAmt: 50000 },
+              { date: '', drAcc: '売掛金', drAmt: 30000, crAcc: '', crAmt: '' },
+              { date: '(2)', drAcc: '仕入', drAmt: 50000, crAcc: '現金', crAmt: 10000 },
+              { date: '', drAcc: '', drAmt: '', crAcc: '買掛金', crAmt: 40000 },
+            ])}
+            <div class="text-xs text-slate-600 bg-white p-3 rounded-lg border border-slate-200 space-y-1">
+              <p>💡 <strong>(1)の解説：</strong>入金伝票「(借)現金 20,000 / (貸)売上 20,000」と振替伝票「(借)売掛金 30,000 / (貸)売上 30,000」を合算すると、売上合計が50,000円になります。</p>
+              <p>💡 <strong>(2)の解説：</strong>出金伝票「(借)買掛金 10,000 / (貸)現金 10,000」と振替伝票「(借)仕入 50,000 / (貸)買掛金 50,000」を合算し、借方・貸方の買掛金10,000円を相殺します。</p>
+            </div>
+          </div>
+        `
+      },
+      {
+        id: "ch09-q02",
+        chapter: "CH09",
+        chapterName: "CHAPTER 09 伝票と仕訳日計表 基本問題",
+        title: "問2 三伝票制-II",
+        hasSheet: true,
+        prompt: `
+          <p>当社は入金伝票、出金伝票、振替伝票の3種類の伝票を用いている。次の(1)、(2)の取引について、解答用紙の伝票に記入しなさい。</p>
+          <ol class="list-decimal pl-5 space-y-1.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-sm">
+            <li>商品80,000円を仕入れ、代金のうち10,000円は現金で支払い、残額は掛けとした。</li>
+            <li>建物100,000円を購入し、代金は翌月末に支払うこととした。なお、付随費用5,000円は現金で支払った。</li>
+          </ol>
+        `,
+        materials: `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+            <div class="bg-navy-50/70 p-3 rounded-xl border border-navy-100">
+              <div class="font-bold text-navy-800 mb-1">【解答用紙の初期記載 (1)】</div>
+              <div>振替伝票に「借方 <strong>仕入 80,000</strong> ／ 貸方 <strong>買掛金 80,000</strong>」が記載済み（出金伝票が空欄）</div>
+            </div>
+            <div class="bg-navy-50/70 p-3 rounded-xl border border-navy-100">
+              <div class="font-bold text-navy-800 mb-1">【解答用紙の初期記載 (2)】</div>
+              <div>出金伝票に「科目 <strong>建物</strong> ／ 金額 <strong>5,000</strong>」が記載済み（振替伝票が空欄）</div>
+            </div>
+          </div>
+        `,
+        answer: `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="bg-white p-4 rounded-xl border border-slate-300 space-y-2">
+              <div class="font-bold text-navy-900">(1) 出金伝票の記入</div>
+              <table class="boki-table">
+                <thead><tr><th colspan="2">出 金 伝 票</th></tr><tr><th>科目</th><th>金額</th></tr></thead>
+                <tbody><tr><td class="center font-bold text-teal-700">買掛金</td><td class="num font-bold text-teal-700">10,000</td></tr></tbody>
+              </table>
+              <p class="text-xs text-slate-600">※振替伝票が「全額掛け仕入」とする方法（擬制法）で起票されているため、出金伝票は買掛金の支払いとして記入します。</p>
+            </div>
+
+            <div class="bg-white p-4 rounded-xl border border-slate-300 space-y-2">
+              <div class="font-bold text-navy-900">(2) 振替伝票の記入</div>
+              <table class="boki-table">
+                <thead><tr><th colspan="4">振 替 伝 票</th></tr><tr><th>借方科目</th><th>金額</th><th>貸方科目</th><th>金額</th></tr></thead>
+                <tbody><tr><td class="center font-bold text-teal-700">建物</td><td class="num font-bold text-teal-700">100,000</td><td class="center font-bold text-teal-700">未払金</td><td class="num font-bold text-teal-700">100,000</td></tr></tbody>
+              </table>
+              <p class="text-xs text-slate-600">※出金伝票が「建物 5,000」と取引を分解する方法で起票されているため、残りの本体代金100,000円を未払金として記入します。</p>
+            </div>
+          </div>
+        `
+      },
+      {
+        id: "ch09-q03",
+        chapter: "CH09",
+        chapterName: "CHAPTER 09 伝票と仕訳日計表 基本問題",
+        title: "問3 仕訳日計表",
+        hasSheet: true,
+        prompt: `
+          <p>当社の5月1日に作成された以下の各伝票にもとづいて、<strong>仕訳日計表</strong>を作成するとともに、<strong>各関係元帳へ転記</strong>しなさい。</p>
+        `,
+        materials: `
+          <div class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs">
+              <div class="bg-white p-2.5 rounded-lg border border-slate-200"><strong>入金伝票 No.101：</strong>売掛金(甲社) 5,000</div>
+              <div class="bg-white p-2.5 rounded-lg border border-slate-200"><strong>入金伝票 No.102：</strong>受取手形 4,000</div>
+              <div class="bg-white p-2.5 rounded-lg border border-slate-200"><strong>出金伝票 No.201：</strong>買掛金(X社) 2,000</div>
+              <div class="bg-white p-2.5 rounded-lg border border-slate-200"><strong>出金伝票 No.202：</strong>支払手形 1,000</div>
+              <div class="bg-white p-2.5 rounded-lg border border-slate-200"><strong>振替伝票 No.301：</strong>仕入 6,000 / 買掛金(X社) 6,000</div>
+              <div class="bg-white p-2.5 rounded-lg border border-slate-200"><strong>振替伝票 No.302：</strong>仕入 5,000 / 買掛金(Y社) 5,000</div>
+              <div class="bg-white p-2.5 rounded-lg border border-slate-200"><strong>振替伝票 No.303：</strong>売掛金(甲社) 8,000 / 売上 8,000</div>
+              <div class="bg-white p-2.5 rounded-lg border border-slate-200"><strong>振替伝票 No.304：</strong>売掛金(乙社) 7,000 / 売上 7,000</div>
+              <div class="bg-white p-2.5 rounded-lg border border-slate-200"><strong>振替伝票 No.305：</strong>受取手形 1,000 / 売掛金(乙社) 1,000</div>
+            </div>
+            <div class="bg-navy-50/70 p-3 rounded-xl border border-navy-100 text-xs">
+              <strong>解答用紙初期値（5/1 前月繰越）：</strong>総勘定元帳 現金[1] 借20,000、売掛金[4] 借23,000 ／ 得意先元帳 甲社[1] 借18,000、乙社[2] 借5,000 ／ 仕入先元帳 X社[1] 貸10,000、Y社[2] 貸7,000
+            </div>
+          </div>
+        `,
+        answer: `
+          <div class="space-y-4">
+            <div>
+              <h4 class="font-bold text-navy-900 mb-1.5">1. 仕訳日計表（×1年5月1日・仕丁5）</h4>
+              <div class="overflow-x-auto rounded-lg border border-slate-300 max-w-lg">
+                <table class="boki-table">
+                  <thead><tr><th>借方</th><th>元丁</th><th>勘定科目</th><th>元丁</th><th>貸方</th></tr></thead>
+                  <tbody>
+                    <tr><td class="num">9,000</td><td class="center">1</td><td class="center font-semibold">現 金</td><td class="center">1</td><td class="num">3,000</td></tr>
+                    <tr><td class="num">1,000</td><td></td><td class="center font-semibold">受取手形</td><td></td><td class="num">4,000</td></tr>
+                    <tr><td class="num">15,000</td><td class="center">4</td><td class="center font-semibold">売 掛 金</td><td class="center">4</td><td class="num">6,000</td></tr>
+                    <tr><td class="num">1,000</td><td></td><td class="center font-semibold">支払手形</td><td></td><td></td></tr>
+                    <tr><td class="num">2,000</td><td></td><td class="center font-semibold">買 掛 金</td><td></td><td class="num">11,000</td></tr>
+                    <tr><td></td><td></td><td class="center font-semibold">売 上</td><td></td><td class="num">15,000</td></tr>
+                    <tr><td class="num">11,000</td><td></td><td class="center font-semibold">仕 入</td><td></td><td></td></tr>
+                    <tr class="total-row"><td class="num">39,000</td><td></td><td></td><td></td><td class="num">39,000</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div>
+              <h4 class="font-bold text-navy-900 mb-1.5">2. 各関係元帳への転記</h4>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                <div class="overflow-x-auto rounded-lg border border-slate-300">
+                  <div class="bg-navy-800 text-white font-bold px-3 py-1">総勘定元帳：現金 [1]</div>
+                  <table class="boki-table text-xs">
+                    <thead><tr><th>日付</th><th>摘要</th><th>仕丁</th><th>借方</th><th>貸方</th><th>借/貸</th><th>残高</th></tr></thead>
+                    <tbody>
+                      <tr><td class="center">5/1</td><td>前月繰越</td><td class="center">✓</td><td class="num">20,000</td><td></td><td class="center">借</td><td class="num">20,000</td></tr>
+                      <tr><td class="center">〃</td><td>仕訳日計表</td><td class="center">5</td><td class="num font-bold text-teal-700">9,000</td><td></td><td class="center">借</td><td class="num">29,000</td></tr>
+                      <tr><td class="center">〃</td><td>〃</td><td class="center">〃</td><td></td><td class="num font-bold text-teal-700">3,000</td><td class="center">借</td><td class="num">26,000</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <div class="overflow-x-auto rounded-lg border border-slate-300">
+                  <div class="bg-navy-800 text-white font-bold px-3 py-1">総勘定元帳：売掛金 [4]</div>
+                  <table class="boki-table text-xs">
+                    <thead><tr><th>日付</th><th>摘要</th><th>仕丁</th><th>借方</th><th>貸方</th><th>借/貸</th><th>残高</th></tr></thead>
+                    <tbody>
+                      <tr><td class="center">5/1</td><td>前月繰越</td><td class="center">✓</td><td class="num">23,000</td><td></td><td class="center">借</td><td class="num">23,000</td></tr>
+                      <tr><td class="center">〃</td><td>仕訳日計表</td><td class="center">5</td><td class="num font-bold text-teal-700">15,000</td><td></td><td class="center">借</td><td class="num">38,000</td></tr>
+                      <tr><td class="center">〃</td><td>〃</td><td class="center">〃</td><td></td><td class="num font-bold text-teal-700">6,000</td><td class="center">借</td><td class="num">32,000</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <div class="overflow-x-auto rounded-lg border border-slate-300">
+                  <div class="bg-slate-700 text-white font-bold px-3 py-1">得意先元帳：甲社 [1]</div>
+                  <table class="boki-table text-xs">
+                    <thead><tr><th>日付</th><th>摘要</th><th>仕丁</th><th>借方</th><th>貸方</th><th>借/貸</th><th>残高</th></tr></thead>
+                    <tbody>
+                      <tr><td class="center">5/1</td><td>前月繰越</td><td class="center">✓</td><td class="num">18,000</td><td></td><td class="center">借</td><td class="num">18,000</td></tr>
+                      <tr><td class="center">〃</td><td>入金伝票</td><td class="center">101</td><td></td><td class="num font-bold text-teal-700">5,000</td><td class="center">借</td><td class="num">13,000</td></tr>
+                      <tr><td class="center">〃</td><td>振替伝票</td><td class="center">303</td><td class="num font-bold text-teal-700">8,000</td><td></td><td class="center">借</td><td class="num">21,000</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <div class="overflow-x-auto rounded-lg border border-slate-300">
+                  <div class="bg-slate-700 text-white font-bold px-3 py-1">得意先元帳：乙社 [2]</div>
+                  <table class="boki-table text-xs">
+                    <thead><tr><th>日付</th><th>摘要</th><th>仕丁</th><th>借方</th><th>貸方</th><th>借/貸</th><th>残高</th></tr></thead>
+                    <tbody>
+                      <tr><td class="center">5/1</td><td>前月繰越</td><td class="center">✓</td><td class="num">5,000</td><td></td><td class="center">借</td><td class="num">5,000</td></tr>
+                      <tr><td class="center">〃</td><td>振替伝票</td><td class="center">304</td><td class="num font-bold text-teal-700">7,000</td><td></td><td class="center">借</td><td class="num">12,000</td></tr>
+                      <tr><td class="center">〃</td><td>〃</td><td class="center">305</td><td></td><td class="num font-bold text-teal-700">1,000</td><td class="center">借</td><td class="num">11,000</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <div class="overflow-x-auto rounded-lg border border-slate-300">
+                  <div class="bg-slate-700 text-white font-bold px-3 py-1">仕入先元帳：X社 [1]</div>
+                  <table class="boki-table text-xs">
+                    <thead><tr><th>日付</th><th>摘要</th><th>仕丁</th><th>借方</th><th>貸方</th><th>借/貸</th><th>残高</th></tr></thead>
+                    <tbody>
+                      <tr><td class="center">5/1</td><td>前月繰越</td><td class="center">✓</td><td></td><td class="num">10,000</td><td class="center">貸</td><td class="num">10,000</td></tr>
+                      <tr><td class="center">〃</td><td>出金伝票</td><td class="center">201</td><td class="num font-bold text-teal-700">2,000</td><td></td><td class="center">貸</td><td class="num">8,000</td></tr>
+                      <tr><td class="center">〃</td><td>振替伝票</td><td class="center">301</td><td></td><td class="num font-bold text-teal-700">6,000</td><td class="center">貸</td><td class="num">14,000</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <div class="overflow-x-auto rounded-lg border border-slate-300">
+                  <div class="bg-slate-700 text-white font-bold px-3 py-1">仕入先元帳：Y社 [2]</div>
+                  <table class="boki-table text-xs">
+                    <thead><tr><th>日付</th><th>摘要</th><th>仕丁</th><th>借方</th><th>貸方</th><th>借/貸</th><th>残高</th></tr></thead>
+                    <tbody>
+                      <tr><td class="center">5/1</td><td>前月繰越</td><td class="center">✓</td><td></td><td class="num">7,000</td><td class="center">貸</td><td class="num">7,000</td></tr>
+                      <tr><td class="center">〃</td><td>振替伝票</td><td class="center">302</td><td></td><td class="num font-bold text-teal-700">5,000</td><td class="center">貸</td><td class="num">12,000</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        `
+      },
+
+      // ---------------- CHAPTER 11 ----------------
+      {
+        id: "ch11-q01",
+        chapter: "CH11",
+        chapterName: "CHAPTER 11 決算手続Ⅱ 基本問題",
+        title: "問1 現金過不足の処理-I",
+        hasSheet: true,
+        prompt: `
+          <p>次の決算整理事項と解答用紙の精算表（一部）にもとづいて、(1)決算整理仕訳を示すとともに、(2)解答用紙の精算表（一部）に記入しなさい。</p>
+          <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-sm">
+            <strong>[決算整理事項]</strong> 現金過不足は、決算日現在、原因不明である。
+          </div>
+        `,
+        materials: `
+          <div class="overflow-x-auto rounded-lg border border-slate-300 max-w-md">
+            <table class="boki-table text-xs">
+              <thead><tr><th>勘定科目</th><th>残高試算表 借方</th><th>残高試算表 貸方</th></tr></thead>
+              <tbody>
+                <tr><td>現金</td><td class="num">5,000</td><td></td></tr>
+                <tr><td>現金過不足</td><td class="num">300</td><td></td></tr>
+                <tr><td>雑（　）</td><td></td><td></td></tr>
+              </tbody>
+            </table>
+          </div>
+        `,
+        answer: `
+          <div class="space-y-4">
+            <div>
+              <h4 class="font-bold text-navy-900 mb-1.5">(1) 決算整理仕訳</h4>
+              ${journalHtml([{ date: '決算', drAcc: '雑損', drAmt: 300, crAcc: '現金過不足', crAmt: 300 }])}
+            </div>
+            <div>
+              <h4 class="font-bold text-navy-900 mb-1.5">(2) 精算表</h4>
+              <div class="overflow-x-auto rounded-lg border border-slate-300">
+                <table class="boki-table text-xs">
+                  <thead>
+                    <tr><th rowspan="2">勘定科目</th><th colspan="2">残高試算表</th><th colspan="2">修正記入</th><th colspan="2">損益計算書</th><th colspan="2">貸借対照表</th></tr>
+                    <tr><th>借方</th><th>貸方</th><th>借方</th><th>貸方</th><th>借方</th><th>貸方</th><th>借方</th><th>貸方</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>現金</td><td class="num">5,000</td><td></td><td></td><td></td><td></td><td></td><td class="num font-bold text-teal-700">5,000</td><td></td></tr>
+                    <tr><td>現金過不足</td><td class="num">300</td><td></td><td></td><td class="num font-bold text-teal-700">300</td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td>雑（<strong class="text-teal-700">損</strong>）</td><td></td><td></td><td class="num font-bold text-teal-700">300</td><td></td><td class="num font-bold text-teal-700">300</td><td></td><td></td><td></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `
+      },
+      {
+        id: "ch11-q02",
+        chapter: "CH11",
+        chapterName: "CHAPTER 11 決算手続Ⅱ 基本問題",
+        title: "問2 現金過不足の処理-II",
+        hasSheet: true,
+        prompt: `
+          <p>次の決算整理事項と解答用紙の精算表（一部）にもとづいて、(1)決算整理仕訳を示すとともに、(2)解答用紙の精算表（一部）に記入しなさい。</p>
+          <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-sm">
+            <strong>[決算整理事項]</strong> 現金過不足は、決算日現在、原因不明である。
+          </div>
+        `,
+        materials: `
+          <div class="overflow-x-auto rounded-lg border border-slate-300 max-w-md">
+            <table class="boki-table text-xs">
+              <thead><tr><th>勘定科目</th><th>残高試算表 借方</th><th>残高試算表 貸方</th></tr></thead>
+              <tbody>
+                <tr><td>現金</td><td class="num">8,000</td><td></td></tr>
+                <tr><td>現金過不足</td><td></td><td class="num">500</td></tr>
+                <tr><td>雑（　）</td><td></td><td></td></tr>
+              </tbody>
+            </table>
+          </div>
+        `,
+        answer: `
+          <div class="space-y-4">
+            <div>
+              <h4 class="font-bold text-navy-900 mb-1.5">(1) 決算整理仕訳</h4>
+              ${journalHtml([{ date: '決算', drAcc: '現金過不足', drAmt: 500, crAcc: '雑益', crAmt: 500 }])}
+            </div>
+            <div>
+              <h4 class="font-bold text-navy-900 mb-1.5">(2) 精算表</h4>
+              <div class="overflow-x-auto rounded-lg border border-slate-300">
+                <table class="boki-table text-xs">
+                  <thead>
+                    <tr><th rowspan="2">勘定科目</th><th colspan="2">残高試算表</th><th colspan="2">修正記入</th><th colspan="2">損益計算書</th><th colspan="2">貸借対照表</th></tr>
+                    <tr><th>借方</th><th>貸方</th><th>借方</th><th>貸方</th><th>借方</th><th>貸方</th><th>借方</th><th>貸方</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>現金</td><td class="num">8,000</td><td></td><td></td><td></td><td></td><td></td><td class="num font-bold text-teal-700">8,000</td><td></td></tr>
+                    <tr><td>現金過不足</td><td></td><td class="num">500</td><td class="num font-bold text-teal-700">500</td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td>雑（<strong class="text-teal-700">益</strong>）</td><td></td><td></td><td></td><td class="num font-bold text-teal-700">500</td><td></td><td class="num font-bold text-teal-700">500</td><td></td><td></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `
+      },
+      {
+        id: "ch11-q03",
+        chapter: "CH11",
+        chapterName: "CHAPTER 11 決算手続Ⅱ 基本問題",
+        title: "問3 当座借越勘定への振り替え",
+        hasSheet: true,
+        prompt: `
+          <p>次の決算整理事項と解答用紙の精算表（一部）にもとづいて、(1)決算整理仕訳を示すとともに、(2)解答用紙の精算表（一部）に記入しなさい。</p>
+          <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-sm">
+            <strong>[決算整理事項]</strong> 当座預金勘定の貸方残高を当座借越勘定に振り替える。なお、全額が当座借越によるものであるため、適切な勘定へ振り替える。
+          </div>
+        `,
+        materials: `
+          <div class="overflow-x-auto rounded-lg border border-slate-300 max-w-md">
+            <table class="boki-table text-xs">
+              <thead><tr><th>勘定科目</th><th>残高試算表 借方</th><th>残高試算表 貸方</th></tr></thead>
+              <tbody>
+                <tr><td>当座預金</td><td></td><td class="num">400</td></tr>
+                <tr><td>（　　　）</td><td></td><td></td></tr>
+              </tbody>
+            </table>
+          </div>
+        `,
+        answer: `
+          <div class="space-y-4">
+            <div>
+              <h4 class="font-bold text-navy-900 mb-1.5">(1) 決算整理仕訳</h4>
+              ${journalHtml([{ date: '決算', drAcc: '当座預金', drAmt: 400, crAcc: '当座借越', crAmt: 400 }])}
+            </div>
+            <div>
+              <h4 class="font-bold text-navy-900 mb-1.5">(2) 精算表</h4>
+              <div class="overflow-x-auto rounded-lg border border-slate-300">
+                <table class="boki-table text-xs">
+                  <thead>
+                    <tr><th rowspan="2">勘定科目</th><th colspan="2">残高試算表</th><th colspan="2">修正記入</th><th colspan="2">損益計算書</th><th colspan="2">貸借対照表</th></tr>
+                    <tr><th>借方</th><th>貸方</th><th>借方</th><th>貸方</th><th>借方</th><th>貸方</th><th>借方</th><th>貸方</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>当座預金</td><td></td><td class="num">400</td><td class="num font-bold text-teal-700">400</td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td>（<strong class="text-teal-700">当座借越</strong>）</td><td></td><td></td><td></td><td class="num font-bold text-teal-700">400</td><td></td><td></td><td></td><td class="num font-bold text-teal-700">400</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `
+      },
+      {
+        id: "ch11-q04",
+        chapter: "CH11",
+        chapterName: "CHAPTER 11 決算手続Ⅱ 基本問題",
+        title: "問4 貯蔵品勘定への振り替え",
+        hasSheet: true,
+        prompt: `
+          <p>次の決算整理事項と解答用紙の精算表（一部）にもとづいて、(1)決算整理仕訳を示すとともに、(2)解答用紙の精算表（一部）に記入しなさい。</p>
+          <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-sm">
+            <strong>[決算整理事項]</strong> 決算において、未使用の郵便切手120円と未使用の収入印紙100円があった。
+          </div>
+        `,
+        materials: `
+          <div class="overflow-x-auto rounded-lg border border-slate-300 max-w-md">
+            <table class="boki-table text-xs">
+              <thead><tr><th>勘定科目</th><th>残高試算表 借方</th><th>残高試算表 貸方</th></tr></thead>
+              <tbody>
+                <tr><td>通信費</td><td class="num">820</td><td></td></tr>
+                <tr><td>租税公課</td><td class="num">900</td><td></td></tr>
+                <tr><td>（　　　）</td><td></td><td></td></tr>
+              </tbody>
+            </table>
+          </div>
+        `,
+        answer: `
+          <div class="space-y-4">
+            <div>
+              <h4 class="font-bold text-navy-900 mb-1.5">(1) 決算整理仕訳</h4>
+              ${journalHtml([
+                { date: '決算', drAcc: '貯蔵品', drAmt: 220, crAcc: '通信費', crAmt: 120 },
+                { date: '', drAcc: '', drAmt: '', crAcc: '租税公課', crAmt: 100 },
+              ])}
+            </div>
+            <div>
+              <h4 class="font-bold text-navy-900 mb-1.5">(2) 精算表</h4>
+              <div class="overflow-x-auto rounded-lg border border-slate-300">
+                <table class="boki-table text-xs">
+                  <thead>
+                    <tr><th rowspan="2">勘定科目</th><th colspan="2">残高試算表</th><th colspan="2">修正記入</th><th colspan="2">損益計算書</th><th colspan="2">貸借対照表</th></tr>
+                    <tr><th>借方</th><th>貸方</th><th>借方</th><th>貸方</th><th>借方</th><th>貸方</th><th>借方</th><th>貸方</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>通信費</td><td class="num">820</td><td></td><td></td><td class="num font-bold text-teal-700">120</td><td class="num font-bold text-teal-700">700</td><td></td><td></td><td></td></tr>
+                    <tr><td>租税公課</td><td class="num">900</td><td></td><td></td><td class="num font-bold text-teal-700">100</td><td class="num font-bold text-teal-700">800</td><td></td><td></td><td></td></tr>
+                    <tr><td>（<strong class="text-teal-700">貯蔵品</strong>）</td><td></td><td></td><td class="num font-bold text-teal-700">220</td><td></td><td></td><td></td><td class="num font-bold text-teal-700">220</td><td></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `
+      },
+      {
+        id: "ch11-q05",
+        chapter: "CH11",
+        chapterName: "CHAPTER 11 決算手続Ⅱ 基本問題",
+        title: "問5 貸倒引当金の設定",
+        hasSheet: true,
+        prompt: `
+          <p>次の決算整理事項と解答用紙の精算表（一部）にもとづいて、(1)決算整理仕訳を示すとともに、(2)解答用紙の精算表（一部）に記入しなさい。</p>
+          <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-sm">
+            <strong>[決算整理事項]</strong> 受取手形と売掛金の期末残高に対して2%の貸倒引当金を設定する（差額補充法）。
+          </div>
+        `,
+        materials: `
+          <div class="overflow-x-auto rounded-lg border border-slate-300 max-w-md">
+            <table class="boki-table text-xs">
+              <thead><tr><th>勘定科目</th><th>残高試算表 借方</th><th>残高試算表 貸方</th></tr></thead>
+              <tbody>
+                <tr><td>受取手形</td><td class="num">4,000</td><td></td></tr>
+                <tr><td>売掛金</td><td class="num">6,000</td><td></td></tr>
+                <tr><td>貸倒引当金</td><td></td><td class="num">80</td></tr>
+                <tr><td>貸倒引当金繰入</td><td></td><td></td></tr>
+              </tbody>
+            </table>
+          </div>
+        `,
+        answer: `
+          <div class="space-y-4">
+            <div>
+              <h4 class="font-bold text-navy-900 mb-1.5">(1) 決算整理仕訳</h4>
+              ${journalHtml([{ date: '決算', drAcc: '貸倒引当金繰入', drAmt: 120, crAcc: '貸倒引当金', crAmt: 120 }])}
+              <p class="text-xs text-slate-600 mt-1.5 bg-white p-2 rounded border border-slate-200">
+                ① 当期の設定目標額：(4,000円 ＋ 6,000円) × 2% ＝ 200円<br>
+                ② 貸倒引当金繰入額：200円 − 80円（期末残高） ＝ <strong>120円</strong>
+              </p>
+            </div>
+            <div>
+              <h4 class="font-bold text-navy-900 mb-1.5">(2) 精算表</h4>
+              <div class="overflow-x-auto rounded-lg border border-slate-300">
+                <table class="boki-table text-xs">
+                  <thead>
+                    <tr><th rowspan="2">勘定科目</th><th colspan="2">残高試算表</th><th colspan="2">修正記入</th><th colspan="2">損益計算書</th><th colspan="2">貸借対照表</th></tr>
+                    <tr><th>借方</th><th>貸方</th><th>借方</th><th>貸方</th><th>借方</th><th>貸方</th><th>借方</th><th>貸方</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>受取手形</td><td class="num">4,000</td><td></td><td></td><td></td><td></td><td></td><td class="num font-bold text-teal-700">4,000</td><td></td></tr>
+                    <tr><td>売掛金</td><td class="num">6,000</td><td></td><td></td><td></td><td></td><td></td><td class="num font-bold text-teal-700">6,000</td><td></td></tr>
+                    <tr><td>貸倒引当金</td><td></td><td class="num">80</td><td></td><td class="num font-bold text-teal-700">120</td><td></td><td></td><td></td><td class="num font-bold text-teal-700">200</td></tr>
+                    <tr><td>貸倒引当金繰入</td><td></td><td></td><td class="num font-bold text-teal-700">120</td><td></td><td class="num font-bold text-teal-700">120</td><td></td><td></td><td></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `
+      },
+      {
+        id: "ch11-q06",
+        chapter: "CH11",
+        chapterName: "CHAPTER 11 決算手続Ⅱ 基本問題",
+        title: "問6 貸倒れの処理",
+        hasSheet: false,
+        prompt: `
+          <p>次の取引について仕訳しなさい。なお、勘定科目は [ ] 内に示すものの中から選ぶこと。</p>
+          <p class="text-xs sm:text-sm font-semibold text-navy-800 bg-slate-100 px-3 py-2 rounded-lg">
+            [勘定科目：現金、売掛金、貸倒引当金、貸倒引当金繰入、貸倒損失、償却債権取立益]
+          </p>
+          <ol class="list-decimal pl-5 space-y-1.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-sm">
+            <li>得意先が倒産し、同社に対する売掛金10,000円（<strong>当期に発生</strong>）が貸し倒れた。なお、貸倒引当金の残高は500円である。</li>
+            <li>得意先が倒産し、同社に対する売掛金15,000円（<strong>前期に発生</strong>）が貸し倒れた。なお、貸倒引当金の残高は500円である。</li>
+            <li>前期に貸倒処理した売掛金10,000円のうち4,000円を現金で回収した。</li>
+          </ol>
+        `,
+        materials: ``,
+        answer: `
+          <div class="space-y-3">
+            ${journalHtml([
+              { date: '(1)', drAcc: '貸倒損失', drAmt: 10000, crAcc: '売掛金', crAmt: 10000 },
+              { date: '(2)', drAcc: '貸倒引当金', drAmt: 500, crAcc: '売掛金', crAmt: 15000 },
+              { date: '', drAcc: '貸倒損失', drAmt: 14500, crAcc: '', crAmt: '' },
+              { date: '(3)', drAcc: '現金', drAmt: 4000, crAcc: '償却債権取立益', crAmt: 4000 },
+            ])}
+            <p class="text-xs text-slate-600 bg-white p-2.5 rounded-lg border border-slate-200">
+              💡 <strong>重要：</strong>(1)<strong>当期発生</strong>の売掛金が貸し倒れた場合は、前期末に設定した貸倒引当金を取り崩さず、全額を<strong>貸倒損失</strong>で処理します。
+            </p>
+          </div>
+        `
+      },
+      {
+        id: "ch11-q07",
+        chapter: "CH11",
+        chapterName: "CHAPTER 11 決算手続Ⅱ 基本問題",
+        title: "問7 有形固定資産の減価償却-I",
+        hasSheet: true,
+        prompt: `
+          <p>次の決算整理事項と解答用紙の精算表（一部）にもとづいて、(1)決算整理仕訳を示すとともに、(2)解答用紙の精算表（一部）に記入しなさい。</p>
+          <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-sm">
+            <strong>[決算整理事項]</strong> 建物について、定額法（残存価額はゼロ、耐用年数20年）により減価償却を行う。
+          </div>
+        `,
+        materials: `
+          <div class="overflow-x-auto rounded-lg border border-slate-300 max-w-md">
+            <table class="boki-table text-xs">
+              <thead><tr><th>勘定科目</th><th>残高試算表 借方</th><th>残高試算表 貸方</th></tr></thead>
+              <tbody>
+                <tr><td>建物</td><td class="num">54,000</td><td></td></tr>
+                <tr><td>建物減価償却累計額</td><td></td><td class="num">13,500</td></tr>
+                <tr><td>減価償却費</td><td></td><td></td></tr>
+              </tbody>
+            </table>
+          </div>
+        `,
+        answer: `
+          <div class="space-y-4">
+            <div>
+              <h4 class="font-bold text-navy-900 mb-1.5">(1) 決算整理仕訳</h4>
+              ${journalHtml([{ date: '決算', drAcc: '減価償却費', drAmt: 2700, crAcc: '建物減価償却累計額', crAmt: 2700 }])}
+              <p class="text-xs text-slate-600 mt-1">※ 減価償却費：54,000円 ÷ 20年 ＝ <strong>2,700円</strong></p>
+            </div>
+            <div>
+              <h4 class="font-bold text-navy-900 mb-1.5">(2) 精算表</h4>
+              <div class="overflow-x-auto rounded-lg border border-slate-300">
+                <table class="boki-table text-xs">
+                  <thead>
+                    <tr><th rowspan="2">勘定科目</th><th colspan="2">残高試算表</th><th colspan="2">修正記入</th><th colspan="2">損益計算書</th><th colspan="2">貸借対照表</th></tr>
+                    <tr><th>借方</th><th>貸方</th><th>借方</th><th>貸方</th><th>借方</th><th>貸方</th><th>借方</th><th>貸方</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>建物</td><td class="num">54,000</td><td></td><td></td><td></td><td></td><td></td><td class="num font-bold text-teal-700">54,000</td><td></td></tr>
+                    <tr><td>建物減価償却累計額</td><td></td><td class="num">13,500</td><td></td><td class="num font-bold text-teal-700">2,700</td><td></td><td></td><td></td><td class="num font-bold text-teal-700">16,200</td></tr>
+                    <tr><td>減価償却費</td><td></td><td></td><td class="num font-bold text-teal-700">2,700</td><td></td><td class="num font-bold text-teal-700">2,700</td><td></td><td></td><td></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `
+      },
+      {
+        id: "ch11-q08",
+        chapter: "CH11",
+        chapterName: "CHAPTER 11 決算手続Ⅱ 基本問題",
+        title: "問8 有形固定資産の減価償却-II（期中取得・月割）",
+        hasSheet: true,
+        prompt: `
+          <p>次の決算整理事項と解答用紙の精算表（一部）にもとづいて、(1)決算整理仕訳を示すとともに、(2)解答用紙の精算表（一部）に記入しなさい。なお、当期は<strong>×3年4月1日から×4年3月31日まで</strong>である。</p>
+          <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-sm space-y-1">
+            <div class="font-bold">[決算整理事項]</div>
+            <p>1. 建物について、定額法（残存価額はゼロ、耐用年数30年）により減価償却を行う。</p>
+            <p>2. 備品について、定額法（残存価額はゼロ、耐用年数5年）により減価償却を行う。ただし、備品のうち<strong>18,000円は当期の12月1日に取得したものであり、減価償却費の計上は月割りで行う</strong>こと。</p>
+          </div>
+        `,
+        materials: `
+          <div class="overflow-x-auto rounded-lg border border-slate-300 max-w-md">
+            <table class="boki-table text-xs">
+              <thead><tr><th>勘定科目</th><th>残高試算表 借方</th><th>残高試算表 貸方</th></tr></thead>
+              <tbody>
+                <tr><td>建物</td><td class="num">72,000</td><td></td></tr>
+                <tr><td>備品</td><td class="num">48,000</td><td></td></tr>
+                <tr><td>建物減価償却累計額</td><td></td><td class="num">24,000</td></tr>
+                <tr><td>備品減価償却累計額</td><td></td><td class="num">12,000</td></tr>
+                <tr><td>減価償却費</td><td></td><td></td></tr>
+              </tbody>
+            </table>
+          </div>
+        `,
+        answer: `
+          <div class="space-y-4">
+            <div>
+              <h4 class="font-bold text-navy-900 mb-1.5">(1) 決算整理仕訳</h4>
+              ${journalHtml([
+                { date: '決算', drAcc: '減価償却費', drAmt: 9600, crAcc: '建物減価償却累計額', crAmt: 2400 },
+                { date: '', drAcc: '', drAmt: '', crAcc: '備品減価償却累計額', crAmt: 7200 },
+              ])}
+              <div class="text-xs text-slate-600 mt-1.5 bg-white p-2.5 rounded border border-slate-200 space-y-1">
+                <div>・建物：72,000円 ÷ 30年 ＝ <strong>2,400円</strong></div>
+                <div>・旧備品：(48,000円 − 18,000円) ÷ 5年 ＝ <strong>6,000円</strong></div>
+                <div>・新備品：18,000円 ÷ 5年 × 4か月(12/1〜3/31) ÷ 12か月 ＝ <strong>1,200円</strong>（備品合計：7,200円）</div>
+              </div>
+            </div>
+            <div>
+              <h4 class="font-bold text-navy-900 mb-1.5">(2) 精算表</h4>
+              <div class="overflow-x-auto rounded-lg border border-slate-300">
+                <table class="boki-table text-xs">
+                  <thead>
+                    <tr><th rowspan="2">勘定科目</th><th colspan="2">残高試算表</th><th colspan="2">修正記入</th><th colspan="2">損益計算書</th><th colspan="2">貸借対照表</th></tr>
+                    <tr><th>借方</th><th>貸方</th><th>借方</th><th>貸方</th><th>借方</th><th>貸方</th><th>借方</th><th>貸方</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>建物</td><td class="num">72,000</td><td></td><td></td><td></td><td></td><td></td><td class="num font-bold text-teal-700">72,000</td><td></td></tr>
+                    <tr><td>備品</td><td class="num">48,000</td><td></td><td></td><td></td><td></td><td></td><td class="num font-bold text-teal-700">48,000</td><td></td></tr>
+                    <tr><td>建物減価償却累計額</td><td></td><td class="num">24,000</td><td></td><td class="num font-bold text-teal-700">2,400</td><td></td><td></td><td></td><td class="num font-bold text-teal-700">26,400</td></tr>
+                    <tr><td>備品減価償却累計額</td><td></td><td class="num">12,000</td><td></td><td class="num font-bold text-teal-700">7,200</td><td></td><td></td><td></td><td class="num font-bold text-teal-700">19,200</td></tr>
+                    <tr><td>減価償却費</td><td></td><td></td><td class="num font-bold text-teal-700">9,600</td><td></td><td class="num font-bold text-teal-700">9,600</td><td></td><td></td><td></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `
+      },
+      {
+        id: "ch11-q09",
+        chapter: "CH11",
+        chapterName: "CHAPTER 11 決算手続Ⅱ 基本問題",
+        title: "問9 有形固定資産の減価償却-III",
+        hasSheet: false,
+        prompt: `
+          <p>次の取引について仕訳しなさい。なお、勘定科目は [ ] 内に示すものの中から選ぶこと。</p>
+          <p class="text-xs sm:text-sm font-semibold text-navy-800 bg-slate-100 px-3 py-2 rounded-lg">
+            [勘定科目：備品、備品減価償却累計額、減価償却費]
+          </p>
+          <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-sm">
+            決算において、前期の期首に取得した備品（取得原価300,000円）について減価償却を行う。減価償却方法は定額法（残存価額はゼロ、耐用年数5年）で、記帳方法は間接法である。
+          </div>
+        `,
+        materials: ``,
+        answer: `
+          <div class="space-y-2">
+            ${journalHtml([{ date: '決算', drAcc: '減価償却費', drAmt: 60000, crAcc: '備品減価償却累計額', crAmt: 60000 }])}
+            <p class="text-xs text-slate-600">※ 300,000円 ÷ 5年 ＝ <strong>60,000円</strong>（間接法のため貸方は「備品減価償却累計額」を使用）</p>
+          </div>
+        `
+      },
+      {
+        id: "ch11-q10",
+        chapter: "CH11",
+        chapterName: "CHAPTER 11 決算手続Ⅱ 基本問題",
+        title: "問10 有形固定資産の売却",
+        hasSheet: false,
+        prompt: `
+          <p>次の取引について仕訳しなさい。なお、勘定科目は [ ] 内に示すものの中から選ぶこと。</p>
+          <p class="text-xs sm:text-sm font-semibold text-navy-800 bg-slate-100 px-3 py-2 rounded-lg">
+            [勘定科目：現金、未収入金、建物、備品、建物減価償却累計額、備品減価償却累計額、減価償却費、固定資産売却益、固定資産売却損]
+          </p>
+          <ol class="list-decimal pl-5 space-y-2 bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-sm">
+            <li><strong>当期首</strong>において、建物（取得原価200,000円、減価償却累計額108,000円）を90,000円で売却し、代金は翌月末日に受け取ることとした。なお、この建物の減価償却方法は定額法であり、記帳方法は間接法である。</li>
+            <li><strong>当期末</strong>において、備品（取得原価90,000円、減価償却累計額60,000円）を20,000円で売却し、代金は小切手で受け取った。なお、この備品の減価償却方法は定額法（残存価額はゼロ、耐用年数6年）であり、記帳方法は間接法である。当期分の減価償却費も計上すること。</li>
+            <li><strong>当期（決算日は年1回、3月31日）の11月30日</strong>に、備品（取得原価90,000円、減価償却累計額60,000円）を25,000円で売却し、代金は翌月末日に受け取ることとした。なお、この備品の減価償却方法は定額法（残存価額はゼロ、耐用年数6年）であり、記帳方法は間接法である。当期分の減価償却費は月割りで計上すること。</li>
+          </ol>
+        `,
+        materials: ``,
+        answer: `
+          <div class="space-y-3">
+            ${journalHtml([
+              { date: '(1)', drAcc: '未収入金', drAmt: 90000, crAcc: '建物', crAmt: 200000 },
+              { date: '', drAcc: '建物減価償却累計額', drAmt: 108000, crAcc: '', crAmt: '' },
+              { date: '', drAcc: '固定資産売却損', drAmt: 2000, crAcc: '', crAmt: '' },
+              { date: '(2)', drAcc: '現金', drAmt: 20000, crAcc: '備品', crAmt: 90000 },
+              { date: '', drAcc: '備品減価償却累計額', drAmt: 60000, crAcc: '固定資産売却益', crAmt: 5000 },
+              { date: '', drAcc: '減価償却費', drAmt: 15000, crAcc: '', crAmt: '' },
+              { date: '(3)', drAcc: '未収入金', drAmt: 25000, crAcc: '備品', crAmt: 90000 },
+              { date: '', drAcc: '備品減価償却累計額', drAmt: 60000, crAcc: '固定資産売却益', crAmt: 5000 },
+              { date: '', drAcc: '減価償却費', drAmt: 10000, crAcc: '', crAmt: '' },
+            ])}
+            <div class="text-xs text-slate-600 bg-white p-2.5 rounded-lg border border-slate-200 space-y-1">
+              <div>・<strong>(1)</strong> 期首売却のため当期償却費はゼロ。帳簿価額 92,000円(200,000−108,000) ＞ 売却価額 90,000円 → 売却損 2,000円</div>
+              <div>・<strong>(2)</strong> 期末売却のため1年分を償却（90,000÷6年＝15,000円）。帳簿価額 15,000円 ＜ 売却価額 20,000円 → 売却益 5,000円</div>
+              <div>・<strong>(3)</strong> 期中売却（4/1〜11/30＝8か月分）のため月割償却（90,000÷6年×8/12＝10,000円）。帳簿価額 20,000円 ＜ 売却価額 25,000円 → 売却益 5,000円</div>
+            </div>
+          </div>
+        `
+      },
+      {
+        id: "ch11-q11",
+        chapter: "CH11",
+        chapterName: "CHAPTER 11 決算手続Ⅱ 基本問題",
+        title: "問11 売上原価の算定",
+        hasSheet: true,
+        prompt: `
+          <p>次の決算整理事項と解答用紙の精算表（一部）にもとづいて、(1)決算整理仕訳を示すとともに、(2)解答用紙の精算表（一部）に記入しなさい。</p>
+          <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-sm">
+            <strong>[決算整理事項]</strong> 期末商品棚卸高は2,000円である。なお、売上原価は「仕入」の行で計算すること。
+          </div>
+        `,
+        materials: `
+          <div class="overflow-x-auto rounded-lg border border-slate-300 max-w-md">
+            <table class="boki-table text-xs">
+              <thead><tr><th>勘定科目</th><th>残高試算表 借方</th><th>残高試算表 貸方</th></tr></thead>
+              <tbody>
+                <tr><td>繰越商品</td><td class="num">1,000</td><td></td></tr>
+                <tr><td>仕入</td><td class="num">50,000</td><td></td></tr>
+              </tbody>
+            </table>
+          </div>
+        `,
+        answer: `
+          <div class="space-y-4">
+            <div>
+              <h4 class="font-bold text-navy-900 mb-1.5">(1) 決算整理仕訳（しーくり・くりしー）</h4>
+              ${journalHtml([
+                { date: '決算', drAcc: '仕入', drAmt: 1000, crAcc: '繰越商品', crAmt: 1000 },
+                { date: '決算', drAcc: '繰越商品', drAmt: 2000, crAcc: '仕入', crAmt: 2000 },
+              ])}
+            </div>
+            <div>
+              <h4 class="font-bold text-navy-900 mb-1.5">(2) 精算表</h4>
+              <div class="overflow-x-auto rounded-lg border border-slate-300">
+                <table class="boki-table text-xs">
+                  <thead>
+                    <tr><th rowspan="2">勘定科目</th><th colspan="2">残高試算表</th><th colspan="2">修正記入</th><th colspan="2">損益計算書</th><th colspan="2">貸借対照表</th></tr>
+                    <tr><th>借方</th><th>貸方</th><th>借方</th><th>貸方</th><th>借方</th><th>貸方</th><th>借方</th><th>貸方</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>繰越商品</td><td class="num">1,000</td><td></td><td class="num font-bold text-teal-700">2,000</td><td class="num font-bold text-teal-700">1,000</td><td></td><td></td><td class="num font-bold text-teal-700">2,000</td><td></td></tr>
+                    <tr><td>仕入</td><td class="num">50,000</td><td></td><td class="num font-bold text-teal-700">1,000</td><td class="num font-bold text-teal-700">2,000</td><td class="num font-bold text-teal-700">49,000</td><td></td><td></td><td></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `
+      },
+      {
+        id: "ch11-q12",
+        chapter: "CH11",
+        chapterName: "CHAPTER 11 決算手続Ⅱ 基本問題",
+        title: "問12 消費税の納付額の計算",
+        hasSheet: true,
+        prompt: `
+          <p>次の決算整理事項と解答用紙の精算表（一部）にもとづいて、(1)決算整理仕訳を示すとともに、(2)解答用紙の精算表（一部）に記入しなさい。</p>
+          <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-sm">
+            <strong>[決算整理事項]</strong> 決算において、消費税の納付額を計算する。
+          </div>
+        `,
+        materials: `
+          <div class="overflow-x-auto rounded-lg border border-slate-300 max-w-md">
+            <table class="boki-table text-xs">
+              <thead><tr><th>勘定科目</th><th>残高試算表 借方</th><th>残高試算表 貸方</th></tr></thead>
+              <tbody>
+                <tr><td>仮払消費税</td><td class="num">100</td><td></td></tr>
+                <tr><td>仮受消費税</td><td></td><td class="num">300</td></tr>
+                <tr><td>未払消費税</td><td></td><td></td></tr>
+              </tbody>
+            </table>
+          </div>
+        `,
+        answer: `
+          <div class="space-y-4">
+            <div>
+              <h4 class="font-bold text-navy-900 mb-1.5">(1) 決算整理仕訳</h4>
+              ${journalHtml([
+                { date: '決算', drAcc: '仮受消費税', drAmt: 300, crAcc: '仮払消費税', crAmt: 100 },
+                { date: '', drAcc: '', drAmt: '', crAcc: '未払消費税', crAmt: 200 },
+              ])}
+            </div>
+            <div>
+              <h4 class="font-bold text-navy-900 mb-1.5">(2) 精算表</h4>
+              <div class="overflow-x-auto rounded-lg border border-slate-300">
+                <table class="boki-table text-xs">
+                  <thead>
+                    <tr><th rowspan="2">勘定科目</th><th colspan="2">残高試算表</th><th colspan="2">修正記入</th><th colspan="2">損益計算書</th><th colspan="2">貸借対照表</th></tr>
+                    <tr><th>借方</th><th>貸方</th><th>借方</th><th>貸方</th><th>借方</th><th>貸方</th><th>借方</th><th>貸方</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>仮払消費税</td><td class="num">100</td><td></td><td></td><td class="num font-bold text-teal-700">100</td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td>仮受消費税</td><td></td><td class="num">300</td><td class="num font-bold text-teal-700">300</td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td>未払消費税</td><td></td><td></td><td></td><td class="num font-bold text-teal-700">200</td><td></td><td></td><td></td><td class="num font-bold text-teal-700">200</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `
+      },
+      {
+        id: "ch11-q13",
+        chapter: "CH11",
+        chapterName: "CHAPTER 11 決算手続Ⅱ 基本問題",
+        title: "問13 費用・収益の前払い・前受け",
+        hasSheet: true,
+        prompt: `
+          <p>次の決算整理事項と解答用紙の精算表（一部）にもとづいて、(1)決算整理仕訳を示すとともに、(2)解答用紙の精算表（一部）に記入しなさい。なお、当期は<strong>×1年4月1日から×2年3月31日まで</strong>である。</p>
+          <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-sm space-y-1">
+            <div class="font-bold">[決算整理事項]</div>
+            <p>(1) 保険料は当期の<strong>7月1日</strong>に向こう1年分を支払ったものである。</p>
+            <p>(2) 手数料の前受額が3,000円ある。</p>
+          </div>
+        `,
+        materials: `
+          <div class="overflow-x-auto rounded-lg border border-slate-300 max-w-md">
+            <table class="boki-table text-xs">
+              <thead><tr><th>勘定科目</th><th>残高試算表 借方</th><th>残高試算表 貸方</th></tr></thead>
+              <tbody>
+                <tr><td>受取手数料</td><td></td><td class="num">15,000</td></tr>
+                <tr><td>保険料</td><td class="num">24,000</td><td></td></tr>
+                <tr><td>（　）保険料</td><td></td><td></td></tr>
+                <tr><td>（　）手数料</td><td></td><td></td></tr>
+              </tbody>
+            </table>
+          </div>
+        `,
+        answer: `
+          <div class="space-y-4">
+            <div>
+              <h4 class="font-bold text-navy-900 mb-1.5">(1) 決算整理仕訳</h4>
+              ${journalHtml([
+                { date: '(1)', drAcc: '前払保険料', drAmt: 6000, crAcc: '保険料', crAmt: 6000 },
+                { date: '(2)', drAcc: '受取手数料', drAmt: 3000, crAcc: '前受手数料', crAmt: 3000 },
+              ])}
+              <p class="text-xs text-slate-600 mt-1">※ 7/1支払のため次期分は4/1〜6/30の<strong>3か月分</strong>：24,000円 × 3/12 ＝ <strong>6,000円</strong></p>
+            </div>
+            <div>
+              <h4 class="font-bold text-navy-900 mb-1.5">(2) 精算表</h4>
+              <div class="overflow-x-auto rounded-lg border border-slate-300">
+                <table class="boki-table text-xs">
+                  <thead>
+                    <tr><th rowspan="2">勘定科目</th><th colspan="2">残高試算表</th><th colspan="2">修正記入</th><th colspan="2">損益計算書</th><th colspan="2">貸借対照表</th></tr>
+                    <tr><th>借方</th><th>貸方</th><th>借方</th><th>貸方</th><th>借方</th><th>貸方</th><th>借方</th><th>貸方</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>受取手数料</td><td></td><td class="num">15,000</td><td class="num font-bold text-teal-700">3,000</td><td></td><td></td><td class="num font-bold text-teal-700">12,000</td><td></td><td></td></tr>
+                    <tr><td>保険料</td><td class="num">24,000</td><td></td><td></td><td class="num font-bold text-teal-700">6,000</td><td class="num font-bold text-teal-700">18,000</td><td></td><td></td><td></td></tr>
+                    <tr><td>（<strong class="text-teal-700">前払</strong>）保険料</td><td></td><td></td><td class="num font-bold text-teal-700">6,000</td><td></td><td></td><td></td><td class="num font-bold text-teal-700">6,000</td><td></td></tr>
+                    <tr><td>（<strong class="text-teal-700">前受</strong>）手数料</td><td></td><td></td><td></td><td class="num font-bold text-teal-700">3,000</td><td></td><td></td><td></td><td class="num font-bold text-teal-700">3,000</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `
+      },
+      {
+        id: "ch11-q14",
+        chapter: "CH11",
+        chapterName: "CHAPTER 11 決算手続Ⅱ 基本問題",
+        title: "問14 費用・収益の未払い・未収",
+        hasSheet: true,
+        prompt: `
+          <p>次の決算整理事項と解答用紙の精算表（一部）にもとづいて、(1)決算整理仕訳を示すとともに、(2)解答用紙の精算表（一部）に記入しなさい。なお、当期は<strong>×1年4月1日から×2年3月31日まで</strong>である。</p>
+          <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-sm space-y-1">
+            <div class="font-bold">[決算整理事項]</div>
+            <p>(1) 借入金は当期の<strong>11月1日</strong>に期間1年、年利率3%の条件で借り入れたもので、利息は元金とともに返済時に支払うことになっている。</p>
+            <p>(2) 家賃の未収分が5,000円ある。</p>
+          </div>
+        `,
+        materials: `
+          <div class="overflow-x-auto rounded-lg border border-slate-300 max-w-md">
+            <table class="boki-table text-xs">
+              <thead><tr><th>勘定科目</th><th>残高試算表 借方</th><th>残高試算表 貸方</th></tr></thead>
+              <tbody>
+                <tr><td>借入金</td><td></td><td class="num">80,000</td></tr>
+                <tr><td>受取家賃</td><td></td><td class="num">15,000</td></tr>
+                <tr><td>支払利息</td><td></td><td></td></tr>
+                <tr><td>（　）利息</td><td></td><td></td></tr>
+                <tr><td>（　）家賃</td><td></td><td></td></tr>
+              </tbody>
+            </table>
+          </div>
+        `,
+        answer: `
+          <div class="space-y-4">
+            <div>
+              <h4 class="font-bold text-navy-900 mb-1.5">(1) 決算整理仕訳</h4>
+              ${journalHtml([
+                { date: '(1)', drAcc: '支払利息', drAmt: 1000, crAcc: '未払利息', crAmt: 1000 },
+                { date: '(2)', drAcc: '未収家賃', drAmt: 5000, crAcc: '受取家賃', crAmt: 5000 },
+              ])}
+              <p class="text-xs text-slate-600 mt-1">※ 11/1〜3/31の<strong>5か月分</strong>を見越し計上：80,000円 × 3% × 5/12 ＝ <strong>1,000円</strong></p>
+            </div>
+            <div>
+              <h4 class="font-bold text-navy-900 mb-1.5">(2) 精算表</h4>
+              <div class="overflow-x-auto rounded-lg border border-slate-300">
+                <table class="boki-table text-xs">
+                  <thead>
+                    <tr><th rowspan="2">勘定科目</th><th colspan="2">残高試算表</th><th colspan="2">修正記入</th><th colspan="2">損益計算書</th><th colspan="2">貸借対照表</th></tr>
+                    <tr><th>借方</th><th>貸方</th><th>借方</th><th>貸方</th><th>借方</th><th>貸方</th><th>借方</th><th>貸方</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>借入金</td><td></td><td class="num">80,000</td><td></td><td></td><td></td><td></td><td></td><td class="num font-bold text-teal-700">80,000</td></tr>
+                    <tr><td>受取家賃</td><td></td><td class="num">15,000</td><td></td><td class="num font-bold text-teal-700">5,000</td><td></td><td class="num font-bold text-teal-700">20,000</td><td></td><td></td></tr>
+                    <tr><td>支払利息</td><td></td><td></td><td class="num font-bold text-teal-700">1,000</td><td></td><td class="num font-bold text-teal-700">1,000</td><td></td><td></td><td></td></tr>
+                    <tr><td>（<strong class="text-teal-700">未払</strong>）利息</td><td></td><td></td><td></td><td class="num font-bold text-teal-700">1,000</td><td></td><td></td><td></td><td class="num font-bold text-teal-700">1,000</td></tr>
+                    <tr><td>（<strong class="text-teal-700">未収</strong>）家賃</td><td></td><td></td><td class="num font-bold text-teal-700">5,000</td><td></td><td></td><td></td><td class="num font-bold text-teal-700">5,000</td><td></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `
+      },
+      {
+        id: "ch11-q15",
+        chapter: "CH11",
+        chapterName: "CHAPTER 11 決算手続Ⅱ 基本問題",
+        title: "問15 法人税等の計上",
+        hasSheet: false,
+        prompt: `
+          <p>次の一連の取引について仕訳しなさい。なお、勘定科目は [ ] 内に示すものの中から選ぶこと。</p>
+          <p class="text-xs sm:text-sm font-semibold text-navy-800 bg-slate-100 px-3 py-2 rounded-lg">
+            [勘定科目：普通預金、仮払法人税等、未払法人税等、法人税等]
+          </p>
+          <ol class="list-decimal pl-5 space-y-1.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-sm">
+            <li>A社（決算年1回、3月31日）は、法人税の中間申告を行い、税額10,000円を普通預金口座から納付した。</li>
+            <li>決算の結果、当期の法人税等が18,000円と確定した。</li>
+            <li>(2)の未払法人税等を普通預金口座から納付した。</li>
+          </ol>
+        `,
+        materials: ``,
+        answer: `
+          <div class="space-y-2">
+            ${journalHtml([
+              { date: '(1)', drAcc: '仮払法人税等', drAmt: 10000, crAcc: '普通預金', crAmt: 10000 },
+              { date: '(2)', drAcc: '法人税等', drAmt: 18000, crAcc: '仮払法人税等', crAmt: 10000 },
+              { date: '', drAcc: '', drAmt: '', crAcc: '未払法人税等', crAmt: 8000 },
+              { date: '(3)', drAcc: '未払法人税等', drAmt: 8000, crAcc: '普通預金', crAmt: 8000 },
+            ])}
+          </div>
+        `
+      },
+
+      // ---------------- CHAPTER 12 ----------------
+      {
+        id: "ch12-q01",
+        chapter: "CH12",
+        chapterName: "CHAPTER 12 決算手続Ⅲ 基本問題",
+        title: "問1 精算表の作成",
+        hasSheet: true,
+        prompt: `
+          <p>次の決算整理事項と解答用紙の精算表（一部）にもとづいて、解答用紙の精算表を完成させなさい。なお、当期は<strong>×3年4月1日から×4年3月31日まで</strong>である。</p>
+          <ol class="list-decimal pl-5 space-y-1 bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-sm">
+            <li>現金過不足について調査したが、残高不足（貸方残高360円）のうち300円は受取手数料の記入漏れであることが判明し、残額は原因不明であった。</li>
+            <li>期末商品棚卸高は21,000円である。なお、売上原価の計算は「仕入」の行で行う。</li>
+            <li>通信費として計上した金額のうち、1,500円は郵便切手の未使用分である。</li>
+            <li>売掛金の期末残高に対して5%の貸倒引当金を設定する（差額補充法）。</li>
+            <li>建物および備品について、定額法により減価償却を行う。<br>建物：残存価額ゼロ、耐用年数30年 ／ 備品：残存価額ゼロ、耐用年数5年</li>
+            <li>保険料は当期の<strong>9月1日</strong>に向こう1年分を支払ったものである。</li>
+            <li>支払利息の未払分が600円ある。</li>
+          </ol>
+        `,
+        materials: `
+          <div class="text-xs text-slate-600 bg-navy-50/70 p-3 rounded-xl border border-navy-100">
+            ※ 残高試算表の数値は手元の解答用紙（20ページ）に記載されています（合計 1,243,160円）。
+          </div>
+        `,
+        answer: `
+          <div class="space-y-4">
+            <div>
+              <h4 class="font-bold text-navy-900 mb-1.5">1. 決算整理仕訳</h4>
+              ${journalHtml([
+                { date: '1', drAcc: '現金過不足', drAmt: 360, crAcc: '受取手数料', crAmt: 300 },
+                { date: '', drAcc: '', drAmt: '', crAcc: '雑益', crAmt: 60 },
+                { date: '2', drAcc: '仕入', drAmt: 27000, crAcc: '繰越商品', crAmt: 27000 },
+                { date: '', drAcc: '繰越商品', drAmt: 21000, crAcc: '仕入', crAmt: 21000 },
+                { date: '3', drAcc: '貯蔵品', drAmt: 1500, crAcc: '通信費', crAmt: 1500 },
+                { date: '4', drAcc: '貸倒引当金繰入', drAmt: 700, crAcc: '貸倒引当金', crAmt: 700 },
+                { date: '5', drAcc: '減価償却費', drAmt: 34400, crAcc: '建物減価償却累計額', crAmt: 20000 },
+                { date: '', drAcc: '', drAmt: '', crAcc: '備品減価償却累計額', crAmt: 14400 },
+                { date: '6', drAcc: '前払保険料', drAmt: 1000, crAcc: '保険料', crAmt: 1000 },
+                { date: '7', drAcc: '支払利息', drAmt: 600, crAcc: '未払利息', crAmt: 600 },
+              ])}
+            </div>
+            <div>
+              <h4 class="font-bold text-navy-900 mb-1.5">2. 完成精算表</h4>
+              <div class="overflow-x-auto rounded-lg border border-slate-300">
+                <table class="boki-table text-xs">
+                  <thead>
+                    <tr><th rowspan="2">勘定科目</th><th colspan="2">残高試算表</th><th colspan="2">修正記入</th><th colspan="2">損益計算書</th><th colspan="2">貸借対照表</th></tr>
+                    <tr><th>借方</th><th>貸方</th><th>借方</th><th>貸方</th><th>借方</th><th>貸方</th><th>借方</th><th>貸方</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>現金</td><td class="num">58,360</td><td></td><td></td><td></td><td></td><td></td><td class="num">58,360</td><td></td></tr>
+                    <tr><td>現金過不足</td><td></td><td class="num">360</td><td class="num">360</td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td>当座預金</td><td class="num">62,400</td><td></td><td></td><td></td><td></td><td></td><td class="num">62,400</td><td></td></tr>
+                    <tr><td>売掛金</td><td class="num">42,000</td><td></td><td></td><td></td><td></td><td></td><td class="num">42,000</td><td></td></tr>
+                    <tr><td>繰越商品</td><td class="num">27,000</td><td></td><td class="num">21,000</td><td class="num">27,000</td><td></td><td></td><td class="num">21,000</td><td></td></tr>
+                    <tr><td>建物</td><td class="num">600,000</td><td></td><td></td><td></td><td></td><td></td><td class="num">600,000</td><td></td></tr>
+                    <tr><td>備品</td><td class="num">72,000</td><td></td><td></td><td></td><td></td><td></td><td class="num">72,000</td><td></td></tr>
+                    <tr><td>買掛金</td><td></td><td class="num">65,000</td><td></td><td></td><td></td><td></td><td></td><td class="num">65,000</td></tr>
+                    <tr><td>借入金</td><td></td><td class="num">90,000</td><td></td><td></td><td></td><td></td><td></td><td class="num">90,000</td></tr>
+                    <tr><td>貸倒引当金</td><td></td><td class="num">1,400</td><td></td><td class="num">700</td><td></td><td></td><td></td><td class="num">2,100</td></tr>
+                    <tr><td>建物減価償却累計額</td><td></td><td class="num">180,000</td><td></td><td class="num">20,000</td><td></td><td></td><td></td><td class="num">200,000</td></tr>
+                    <tr><td>備品減価償却累計額</td><td></td><td class="num">28,800</td><td></td><td class="num">14,400</td><td></td><td></td><td></td><td class="num">43,200</td></tr>
+                    <tr><td>資本金</td><td></td><td class="num">240,000</td><td></td><td></td><td></td><td></td><td></td><td class="num">240,000</td></tr>
+                    <tr><td>繰越利益剰余金</td><td></td><td class="num">120,000</td><td></td><td></td><td></td><td></td><td></td><td class="num">120,000</td></tr>
+                    <tr><td>売上</td><td></td><td class="num">510,000</td><td></td><td></td><td></td><td class="num">510,000</td><td></td><td></td></tr>
+                    <tr><td>受取手数料</td><td></td><td class="num">7,600</td><td></td><td class="num">300</td><td></td><td class="num">7,900</td><td></td><td></td></tr>
+                    <tr><td>仕入</td><td class="num">254,000</td><td></td><td class="num">27,000</td><td class="num">21,000</td><td class="num">260,000</td><td></td><td></td><td></td></tr>
+                    <tr><td>給料</td><td class="num">104,000</td><td></td><td></td><td></td><td class="num">104,000</td><td></td><td></td><td></td></tr>
+                    <tr><td>保険料</td><td class="num">2,400</td><td></td><td></td><td class="num">1,000</td><td class="num">1,400</td><td></td><td></td><td></td></tr>
+                    <tr><td>水道光熱費</td><td class="num">11,000</td><td></td><td></td><td></td><td class="num">11,000</td><td></td><td></td><td></td></tr>
+                    <tr><td>通信費</td><td class="num">5,800</td><td></td><td></td><td class="num">1,500</td><td class="num">4,300</td><td></td><td></td><td></td></tr>
+                    <tr><td>支払利息</td><td class="num">4,200</td><td></td><td class="num">600</td><td></td><td class="num">4,800</td><td></td><td></td><td></td></tr>
+                    <tr class="subtotal-row"><td></td><td class="num">1,243,160</td><td class="num">1,243,160</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td>雑（<strong class="text-teal-700">益</strong>）</td><td></td><td></td><td></td><td class="num">60</td><td></td><td class="num">60</td><td></td><td></td></tr>
+                    <tr><td>貯蔵品</td><td></td><td></td><td class="num">1,500</td><td></td><td></td><td></td><td class="num">1,500</td><td></td></tr>
+                    <tr><td>貸倒引当金繰入</td><td></td><td></td><td class="num">700</td><td></td><td class="num">700</td><td></td><td></td><td></td></tr>
+                    <tr><td>減価償却費</td><td></td><td></td><td class="num">34,400</td><td></td><td class="num">34,400</td><td></td><td></td><td></td></tr>
+                    <tr><td>（<strong class="text-teal-700">前払</strong>）保険料</td><td></td><td></td><td class="num">1,000</td><td></td><td></td><td></td><td class="num">1,000</td><td></td></tr>
+                    <tr><td>（<strong class="text-teal-700">未払</strong>）利息</td><td></td><td></td><td></td><td class="num">600</td><td></td><td></td><td></td><td class="num">600</td></tr>
+                    <tr><td class="font-bold">当期純（<strong class="text-teal-700">利益</strong>）</td><td></td><td></td><td></td><td></td><td class="num font-bold text-teal-700">97,360</td><td></td><td></td><td class="num font-bold text-teal-700">97,360</td></tr>
+                    <tr class="total-row"><td></td><td></td><td></td><td class="num">86,560</td><td class="num">86,560</td><td class="num">517,960</td><td class="num">517,960</td><td class="num">858,260</td><td class="num">858,260</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `
+      },
+      {
+        id: "ch12-q02",
+        chapter: "CH12",
+        chapterName: "CHAPTER 12 決算手続Ⅲ 基本問題",
+        title: "問2 財務諸表の作成",
+        hasSheet: true,
+        prompt: `
+          <p>次の決算整理後残高試算表（×2年3月31日）にもとづいて、解答用紙の<strong>損益計算書</strong>と<strong>貸借対照表</strong>を完成させなさい。</p>
+        `,
+        materials: `
+          <div class="space-y-2">
+            <div class="overflow-x-auto rounded-lg border border-slate-300">
+              <table class="boki-table text-xs">
+                <thead><tr><th>借方</th><th>勘定科目</th><th>貸方</th><th>借方</th><th>勘定科目</th><th>貸方</th></tr></thead>
+                <tbody>
+                  <tr><td class="num">82,600</td><td class="center font-semibold">現 金</td><td></td><td></td><td class="center font-semibold">資 本 金</td><td class="num">350,000</td></tr>
+                  <tr><td class="num">161,000</td><td class="center font-semibold">当座預金</td><td></td><td></td><td class="center font-semibold">繰越利益剰余金</td><td class="num">100,000</td></tr>
+                  <tr><td class="num">39,000</td><td class="center font-semibold">受取手形</td><td></td><td></td><td class="center font-semibold">売 上</td><td class="num">473,400</td></tr>
+                  <tr><td class="num">31,000</td><td class="center font-semibold">売 掛 金</td><td></td><td></td><td class="center font-semibold">受取手数料</td><td class="num">9,600</td></tr>
+                  <tr><td class="num">8,600</td><td class="center font-semibold">繰越商品</td><td></td><td class="num">245,000</td><td class="center font-semibold">仕 入</td><td></td></tr>
+                  <tr><td class="num">600,000</td><td class="center font-semibold">建 物</td><td></td><td class="num">80,400</td><td class="center font-semibold">給 料</td><td></td></tr>
+                  <tr><td class="num">150,000</td><td class="center font-semibold">備 品</td><td></td><td class="num">73,000</td><td class="center font-semibold">支払地代</td><td></td></tr>
+                  <tr><td></td><td class="center font-semibold">支払手形</td><td class="num">60,000</td><td class="num">54,000</td><td class="center font-semibold">減価償却費</td><td></td></tr>
+                  <tr><td></td><td class="center font-semibold">買 掛 金</td><td class="num">66,000</td><td class="num">1,100</td><td class="center font-semibold">貸倒引当金繰入</td><td></td></tr>
+                  <tr><td></td><td class="center font-semibold">未払法人税等</td><td class="num">6,000</td><td class="num">2,400</td><td class="center font-semibold">支払利息</td><td></td></tr>
+                  <tr><td></td><td class="center font-semibold">借 入 金</td><td class="num">80,000</td><td class="num">10,000</td><td class="center font-semibold">法人税等</td><td></td></tr>
+                  <tr><td></td><td class="center font-semibold">貸倒引当金</td><td class="num">(注) 1,400</td><td></td><td class="center font-semibold">未払利息</td><td class="num">600</td></tr>
+                  <tr><td></td><td class="center font-semibold">建物減価償却累計額</td><td class="num">324,000</td><td class="num">400</td><td class="center font-semibold">未収手数料</td><td></td></tr>
+                  <tr><td></td><td class="center font-semibold">備品減価償却累計額</td><td class="num">67,500</td><td class="num font-bold">1,538,500</td><td class="center font-bold">合 計</td><td class="num font-bold">1,538,500</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="text-xs text-slate-600">（注）貸倒引当金の内訳：受取手形 780円、売掛金 620円</p>
+          </div>
+        `,
+        answer: `
+          <div class="space-y-4">
+            <div>
+              <h4 class="font-bold text-navy-900 mb-1.5">1. 損益計算書（×1年4月1日〜×2年3月31日）</h4>
+              <div class="overflow-x-auto rounded-lg border border-slate-300">
+                <table class="boki-table text-xs">
+                  <thead><tr><th>費用</th><th>金額</th><th>収益</th><th>金額</th></tr></thead>
+                  <tbody>
+                    <tr><td>売上（<strong class="text-teal-700">原価</strong>）</td><td class="num">245,000</td><td>売上（<strong class="text-teal-700">高</strong>）</td><td class="num">473,400</td></tr>
+                    <tr><td>給料</td><td class="num">80,400</td><td>受取手数料</td><td class="num">9,600</td></tr>
+                    <tr><td>支払地代</td><td class="num">73,000</td><td></td><td></td></tr>
+                    <tr><td>減価償却費</td><td class="num">54,000</td><td></td><td></td></tr>
+                    <tr><td>貸倒引当金繰入</td><td class="num">1,100</td><td></td><td></td></tr>
+                    <tr><td>支払利息</td><td class="num">2,400</td><td></td><td></td></tr>
+                    <tr><td>法人税等</td><td class="num">10,000</td><td></td><td></td></tr>
+                    <tr><td class="font-bold">当期純（<strong class="text-teal-700">利益</strong>）</td><td class="num font-bold text-teal-700">17,100</td><td></td><td></td></tr>
+                    <tr class="total-row"><td></td><td class="num">483,000</td><td></td><td class="num">483,000</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div>
+              <h4 class="font-bold text-navy-900 mb-1.5">2. 貸借対照表（×2年3月31日）</h4>
+              <div class="overflow-x-auto rounded-lg border border-slate-300">
+                <table class="boki-table text-xs">
+                  <thead><tr><th>資産</th><th colspan="2">金額</th><th>負債・純資産</th><th>金額</th></tr></thead>
+                  <tbody>
+                    <tr><td>現金</td><td></td><td class="num">82,600</td><td>支払手形</td><td class="num">60,000</td></tr>
+                    <tr><td>当座預金</td><td></td><td class="num">161,000</td><td>買掛金</td><td class="num">66,000</td></tr>
+                    <tr><td>受取手形</td><td class="num">39,000</td><td></td><td>未払法人税等</td><td class="num">6,000</td></tr>
+                    <tr><td>（<strong class="text-teal-700">貸倒引当金</strong>）</td><td class="num">780</td><td class="num">38,220</td><td>未払費用</td><td class="num">600</td></tr>
+                    <tr><td>売掛金</td><td class="num">31,000</td><td></td><td>借入金</td><td class="num">80,000</td></tr>
+                    <tr><td>（<strong class="text-teal-700">貸倒引当金</strong>）</td><td class="num">620</td><td class="num">30,380</td><td>資本金</td><td class="num">350,000</td></tr>
+                    <tr><td>商品</td><td></td><td class="num">8,600</td><td>繰越利益剰余金</td><td class="num font-bold text-teal-700">117,100</td></tr>
+                    <tr><td>未収収益</td><td></td><td class="num">400</td><td></td><td></td></tr>
+                    <tr><td>建物</td><td class="num">600,000</td><td></td><td></td><td></td></tr>
+                    <tr><td>（<strong class="text-teal-700">減価償却累計額</strong>）</td><td class="num">324,000</td><td class="num">276,000</td><td></td><td></td></tr>
+                    <tr><td>備品</td><td class="num">150,000</td><td></td><td></td><td></td></tr>
+                    <tr><td>（<strong class="text-teal-700">減価償却累計額</strong>）</td><td class="num">67,500</td><td class="num">82,500</td><td></td><td></td></tr>
+                    <tr class="total-row"><td></td><td></td><td class="num">679,700</td><td></td><td class="num">679,700</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p class="text-xs text-slate-600 mt-1">※ 貸借対照表の繰越利益剰余金：100,000円 ＋ 当期純利益 17,100円 ＝ <strong>117,100円</strong></p>
+            </div>
+          </div>
+        `
+      },
+      {
+        id: "ch12-q03",
+        chapter: "CH12",
+        chapterName: "CHAPTER 12 決算手続Ⅲ 基本問題",
+        title: "問3 勘定の締め切り-I",
+        hasSheet: true,
+        prompt: `
+          <p>解答用紙に記載された収益と費用の各勘定の残高を<strong>損益勘定</strong>へ振り替え、各勘定を締め切ったあと、損益勘定の残高を<strong>繰越利益剰余金勘定</strong>へ振り替えなさい（繰越利益剰余金勘定も締め切ること）。なお、[ ] には相手科目を、( ) には金額を記入すること。</p>
+        `,
+        materials: `
+          <div class="text-xs text-slate-600 bg-navy-50/70 p-3 rounded-xl border border-navy-100">
+            <strong>解答用紙初期値：</strong>売上(貸方：現金 60,000、売掛金 150,000) ／ 受取手数料(貸方：現金 10,000) ／ 仕入(借方：現金 20,000、買掛金 100,000) ／ 広告宣伝費(借方：現金 15,000) ／ 繰越利益剰余金(貸方：前期繰越 200,000)
+          </div>
+        `,
+        answer: `
+          <div class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div class="t-account">
+                <div class="t-account-title">売 上</div>
+                <div class="t-account-body">
+                  <div class="t-account-col space-y-1">
+                    <div class="flex justify-between font-bold text-teal-700"><span>[損益]</span><span>(210,000)</span></div>
+                    <div class="border-t border-b-2 border-slate-500 pt-1 text-right font-semibold">(210,000)</div>
+                  </div>
+                  <div class="t-account-col space-y-1">
+                    <div class="flex justify-between"><span>現金</span><span>60,000</span></div>
+                    <div class="flex justify-between"><span>売掛金</span><span>150,000</span></div>
+                    <div class="border-t border-b-2 border-slate-500 pt-1 text-right font-semibold">(210,000)</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="t-account">
+                <div class="t-account-title">受取手数料</div>
+                <div class="t-account-body">
+                  <div class="t-account-col">
+                    <div class="flex justify-between font-bold text-teal-700"><span>[損益]</span><span>(10,000)</span></div>
+                  </div>
+                  <div class="t-account-col">
+                    <div class="flex justify-between"><span>現金</span><span>10,000</span></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="t-account">
+                <div class="t-account-title">仕 入</div>
+                <div class="t-account-body">
+                  <div class="t-account-col space-y-1">
+                    <div class="flex justify-between"><span>現金</span><span>20,000</span></div>
+                    <div class="flex justify-between"><span>買掛金</span><span>100,000</span></div>
+                    <div class="border-t border-b-2 border-slate-500 pt-1 text-right font-semibold">(120,000)</div>
+                  </div>
+                  <div class="t-account-col space-y-1">
+                    <div class="flex justify-between font-bold text-teal-700"><span>[損益]</span><span>(120,000)</span></div>
+                    <div class="border-t border-b-2 border-slate-500 pt-1 text-right font-semibold">(120,000)</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="t-account">
+                <div class="t-account-title">広告宣伝費</div>
+                <div class="t-account-body">
+                  <div class="t-account-col">
+                    <div class="flex justify-between"><span>現金</span><span>15,000</span></div>
+                  </div>
+                  <div class="t-account-col">
+                    <div class="flex justify-between font-bold text-teal-700"><span>[損益]</span><span>(15,000)</span></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="t-account">
+                <div class="t-account-title">損 益</div>
+                <div class="t-account-body">
+                  <div class="t-account-col space-y-1">
+                    <div class="flex justify-between font-bold text-teal-700"><span>[仕入]</span><span>(120,000)</span></div>
+                    <div class="flex justify-between font-bold text-teal-700"><span>[広告宣伝費]</span><span>(15,000)</span></div>
+                    <div class="flex justify-between font-bold text-teal-700"><span>[繰越利益剰余金]</span><span>(85,000)</span></div>
+                    <div class="border-t border-b-2 border-slate-500 pt-1 text-right font-semibold">(220,000)</div>
+                  </div>
+                  <div class="t-account-col space-y-1">
+                    <div class="flex justify-between font-bold text-teal-700"><span>[売上]</span><span>(210,000)</span></div>
+                    <div class="flex justify-between font-bold text-teal-700"><span>[受取手数料]</span><span>(10,000)</span></div>
+                    <div class="border-t border-b-2 border-slate-500 pt-1 text-right font-semibold">(220,000)</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="t-account">
+                <div class="t-account-title">繰越利益剰余金</div>
+                <div class="t-account-body">
+                  <div class="t-account-col space-y-1">
+                    <div class="flex justify-between font-bold text-teal-700"><span>[次期繰越]</span><span>(285,000)</span></div>
+                    <div class="border-t border-b-2 border-slate-500 pt-1 text-right font-semibold">(285,000)</div>
+                  </div>
+                  <div class="t-account-col space-y-1">
+                    <div class="flex justify-between"><span>前期繰越</span><span>200,000</span></div>
+                    <div class="flex justify-between font-bold text-teal-700"><span>[損益]</span><span>(85,000)</span></div>
+                    <div class="border-t border-b-2 border-slate-500 pt-1 text-right font-semibold">(285,000)</div>
+                    <div class="flex justify-between font-bold text-teal-700"><span>[前期繰越]</span><span>(285,000)</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `
+      },
+      {
+        id: "ch12-q04",
+        chapter: "CH12",
+        chapterName: "CHAPTER 12 決算手続Ⅲ 基本問題",
+        title: "問4 勘定の締め切り-II",
+        hasSheet: false,
+        prompt: `
+          <p>次の(1)〜(3)について仕訳しなさい。</p>
+          <ol class="list-decimal pl-5 space-y-1.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-sm">
+            <li>決算において、売上勘定の残高を損益勘定に振り替えた。なお、当期の総売上高は150,000円、売上戻り高は13,000円であった。</li>
+            <li>決算において、支払利息勘定の残高を損益勘定に振り替えた。なお、当期の利息支払高は5,000円、未払利息は1,000円であった。</li>
+            <li>損益勘定の残高を繰越利益剰余金勘定に振り替えた。なお、当期の収益合計は230,000円、費用合計は180,000円であった。</li>
+          </ol>
+        `,
+        materials: ``,
+        answer: `
+          <div class="space-y-2">
+            ${journalHtml([
+              { date: '(1)', drAcc: '売上', drAmt: 137000, crAcc: '損益', crAmt: 137000 },
+              { date: '(2)', drAcc: '損益', drAmt: 6000, crAcc: '支払利息', crAmt: 6000 },
+              { date: '(3)', drAcc: '損益', drAmt: 50000, crAcc: '繰越利益剰余金', crAmt: 50000 },
+            ])}
+            <div class="text-xs text-slate-600 bg-white p-2.5 rounded-lg border border-slate-200 space-y-1">
+              <div>・(1) 純売上高：150,000円 − 13,000円 ＝ <strong>137,000円</strong></div>
+              <div>・(2) 当期の支払利息合計：5,000円 ＋ 1,000円 ＝ <strong>6,000円</strong></div>
+              <div>・(3) 当期純利益：230,000円 − 180,000円 ＝ <strong>50,000円</strong></div>
+            </div>
+          </div>
+        `
+      },
+      {
+        id: "ch12-q05",
+        chapter: "CH12",
+        chapterName: "CHAPTER 12 決算手続Ⅲ 基本問題",
+        title: "問5 剰余金の配当",
+        hasSheet: false,
+        prompt: `
+          <p>次の一連の取引について仕訳しなさい。なお、勘定科目は [ ] 内に示すものの中から選ぶこと。</p>
+          <p class="text-xs sm:text-sm font-semibold text-navy-800 bg-slate-100 px-3 py-2 rounded-lg">
+            [勘定科目：普通預金、未払配当金、利益準備金、繰越利益剰余金]
+          </p>
+          <ol class="list-decimal pl-5 space-y-1.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-sm">
+            <li>A社の株主総会において、繰越利益剰余金を財源として、株主配当金が20,000円、利益準備金積立額が2,000円と決定した。</li>
+            <li>(1)で確定した配当金を普通預金口座から支払った。</li>
+          </ol>
+        `,
+        materials: ``,
+        answer: `
+          <div class="space-y-2">
+            ${journalHtml([
+              { date: '(1)', drAcc: '繰越利益剰余金', drAmt: 22000, crAcc: '未払配当金', crAmt: 20000 },
+              { date: '', drAcc: '', drAmt: '', crAcc: '利益準備金', crAmt: 2000 },
+              { date: '(2)', drAcc: '未払配当金', drAmt: 20000, crAcc: '普通預金', crAmt: 20000 },
+            ])}
+          </div>
+        `
+      }
+    ];
+
+    // ==========================================
+    // アプリケーション状態管理
+    // ==========================================
+    const STORAGE_KEY = 'boki3_basic_progress_v1';
+    let progressMap = {};
+    try {
+      progressMap = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+    } catch (e) {
+      progressMap = {};
+    }
+
+    let state = {
+      chapter: 'ALL',
+      statusFilter: 'ALL',
+      isShuffled: false,
+      filteredList: [...QUESTIONS],
+      currentIndex: 0,
+      answerVisible: false
+    };
+
+    // ==========================================
+    // 初期化・フィルタリング処理
+    // ==========================================
+    function saveProgress() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(progressMap));
+      } catch (e) {}
+      updateProgressHeader();
+    }
+
+    function getStatus(qId) {
+      return progressMap[qId] || 'unstarted';
+    }
+
+    function updateProgressHeader() {
+      const total = QUESTIONS.length;
+      const masteredCount = QUESTIONS.filter(q => getStatus(q.id) === 'mastered').length;
+      const pct = Math.round((masteredCount / total) * 100);
+      document.getElementById('progress-percent').textContent = `${pct}%`;
+      document.getElementById('progress-counts').textContent = `(完璧 ${masteredCount} / ${total})`;
+      document.getElementById('progress-bar').style.width = `${pct}%`;
+    }
+
+    function applyFilters(keepCurrentId = null) {
+      let list = QUESTIONS.filter(q => {
+        const chOk = state.chapter === 'ALL' || q.chapter === state.chapter;
+        const stOk = state.statusFilter === 'ALL' || getStatus(q.id) === state.statusFilter;
+        return chOk && stOk;
+      });
+
+      if (state.isShuffled) {
+        for (let i = list.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [list[i], list[j]] = [list[j], list[i]];
+        }
+      }
+
+      state.filteredList = list;
+
+      if (keepCurrentId) {
+        const foundIdx = list.findIndex(q => q.id === keepCurrentId);
+        state.currentIndex = foundIdx >= 0 ? foundIdx : 0;
+      } else {
+        state.currentIndex = 0;
+      }
+
+      state.answerVisible = false;
+      renderCard();
+    }
+
+    // ==========================================
+    // カード描画
+    // ==========================================
+    function renderCard() {
+      const card = document.getElementById('question-card');
+      const prevBtn = document.getElementById('prev-btn');
+      const nextBtn = document.getElementById('next-btn');
+
+      if (state.filteredList.length === 0) {
+        document.getElementById('q-chapter-badge').textContent = '該当なし';
+        document.getElementById('q-number-badge').textContent = '条件に一致する問題がありません';
+        document.getElementById('q-sheet-badge').classList.add('hidden');
+        document.getElementById('q-current-status-badge').classList.add('hidden');
+        document.getElementById('q-index-indicator').textContent = '0 / 0';
+        document.getElementById('q-prompt').innerHTML = '<p class="text-slate-500 py-8 text-center">上のフィルター条件（チャプターや状態）を変更してください。</p>';
+        document.getElementById('q-materials').innerHTML = '';
+        document.getElementById('toggle-answer-btn').classList.add('hidden');
+        document.getElementById('answer-section').classList.add('hidden');
+        prevBtn.disabled = true;
+        nextBtn.disabled = true;
+        return;
+      }
+
+      document.getElementById('toggle-answer-btn').classList.remove('hidden');
+      const q = state.filteredList[state.currentIndex];
+      const st = getStatus(q.id);
+
+      // ヘッダーバッジ更新
+      document.getElementById('q-chapter-badge').textContent = q.chapterName;
+      document.getElementById('q-number-badge').textContent = q.title;
+      
+      const sheetBadge = document.getElementById('q-sheet-badge');
+      if (q.hasSheet) {
+        sheetBadge.classList.remove('hidden');
+      } else {
+        sheetBadge.classList.add('hidden');
+      }
+
+      const stBadge = document.getElementById('q-current-status-badge');
+      stBadge.classList.remove('hidden');
+      if (st === 'mastered') {
+        stBadge.textContent = '🎉 完璧！';
+        stBadge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300';
+      } else if (st === 'review') {
+        stBadge.textContent = '🔥 要復習';
+        stBadge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-300';
+      } else {
+        stBadge.textContent = '未着手';
+        stBadge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-200 text-slate-700';
+      }
+
+      document.getElementById('q-index-indicator').textContent = `${state.currentIndex + 1} / ${state.filteredList.length}`;
+
+      // 本文・資料・解答挿入
+      document.getElementById('q-prompt').innerHTML = q.prompt;
+      document.getElementById('q-materials').innerHTML = q.materials;
+      document.getElementById('q-answer-content').innerHTML = q.answer;
+
+      // 解答開閉状態
+      const ansSection = document.getElementById('answer-section');
+      const toggleText = document.getElementById('toggle-answer-text');
+      if (state.answerVisible) {
+        ansSection.classList.remove('hidden');
+        toggleText.textContent = '解答・解説を隠す';
+      } else {
+        ansSection.classList.add('hidden');
+        toggleText.textContent = '解答・解説を表示する';
+      }
+
+      // 自己採点ボタンのアクティブ強調
+      document.querySelectorAll('.set-status-btn').forEach(btn => {
+        const target = btn.dataset.setStatus;
+        btn.classList.remove('ring-2', 'ring-offset-1', 'ring-emerald-500', 'ring-amber-500', 'ring-slate-400', 'bg-emerald-50', 'bg-amber-50', 'bg-slate-100');
+        if (target === st) {
+          if (st === 'mastered') btn.classList.add('ring-2', 'ring-offset-1', 'ring-emerald-500', 'bg-emerald-50');
+          if (st === 'review') btn.classList.add('ring-2', 'ring-offset-1', 'ring-amber-500', 'bg-amber-50');
+          if (st === 'unstarted') btn.classList.add('ring-2', 'ring-offset-1', 'ring-slate-400', 'bg-slate-100');
+        }
+      });
+
+      // 前後ボタン制御
+      prevBtn.disabled = state.currentIndex === 0;
+      nextBtn.disabled = state.currentIndex >= state.filteredList.length - 1;
+
+      // アニメーション再発火
+      card.classList.remove('animate-fade-in');
+      void card.offsetWidth;
+      card.classList.add('animate-fade-in');
+    }
+
+    // ==========================================
+    // イベントリスナー登録
+    // ==========================================
+    // 解答表示トグル
+    function toggleAnswer() {
+      if (state.filteredList.length === 0) return;
+      state.answerVisible = !state.answerVisible;
+      renderCard();
+      if (state.answerVisible) {
+        setTimeout(() => {
+          document.getElementById('answer-section').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }, 50);
+      }
+    }
+    document.getElementById('toggle-answer-btn').addEventListener('click', toggleAnswer);
+
+    // 自己採点ステータス設定
+    document.querySelectorAll('.set-status-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (state.filteredList.length === 0) return;
+        const q = state.filteredList[state.currentIndex];
+        progressMap[q.id] = btn.dataset.setStatus;
+        saveProgress();
+        renderCard();
+      });
+    });
+
+    // 前へ・次へ
+    document.getElementById('prev-btn').addEventListener('click', () => {
+      if (state.currentIndex > 0) {
+        state.currentIndex--;
+        state.answerVisible = false;
+        renderCard();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    });
+
+    document.getElementById('next-btn').addEventListener('click', () => {
+      if (state.currentIndex < state.filteredList.length - 1) {
+        state.currentIndex++;
+        state.answerVisible = false;
+        renderCard();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    });
+
+    // チャプターフィルター
+    document.querySelectorAll('.chapter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.chapter-btn').forEach(b => {
+          b.className = 'chapter-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition bg-slate-100 text-slate-700 hover:bg-slate-200';
+        });
+        btn.className = 'chapter-btn active px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition bg-navy-900 text-white';
+        state.chapter = btn.dataset.chapter;
+        applyFilters();
+      });
+    });
+
+    // ステータスフィルター
+    document.querySelectorAll('.status-filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.status-filter-btn').forEach(b => {
+          b.className = 'status-filter-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
+        });
+        btn.className = 'status-filter-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-teal-600 text-white transition';
+        state.statusFilter = btn.dataset.status;
+        applyFilters();
+      });
+    });
+
+    // シャッフル切り替え
+    document.getElementById('shuffle-btn').addEventListener('click', () => {
+      state.isShuffled = !state.isShuffled;
+      const lbl = document.getElementById('shuffle-label');
+      const btn = document.getElementById('shuffle-btn');
+      if (state.isShuffled) {
+        lbl.textContent = 'シャッフル中';
+        btn.classList.add('bg-teal-50', 'border-teal-500', 'text-teal-800');
+      } else {
+        lbl.textContent = '順番通り';
+        btn.classList.remove('bg-teal-50', 'border-teal-500', 'text-teal-800');
+      }
+      applyFilters();
+    });
+
+    // 問題一覧モーダル
+    const listModal = document.getElementById('list-modal');
+    function openListModal() {
+      const container = document.getElementById('modal-question-list');
+      container.innerHTML = QUESTIONS.map((q, idx) => {
+        const st = getStatus(q.id);
+        let badge = '<span class="text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-500">未着手</span>';
+        if (st === 'mastered') badge = '<span class="text-xs px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold">🎉 完璧！</span>';
+        if (st === 'review') badge = '<span class="text-xs px-2 py-0.5 rounded bg-amber-100 text-amber-700 font-bold">🔥 要復習</span>';
+
+        return `
+          <button type="button" data-jump-id="${q.id}" class="jump-item w-full text-left p-3 rounded-xl border border-slate-200 hover:border-teal-500 hover:bg-teal-50/40 transition flex items-center justify-between gap-2">
+            <div>
+              <span class="text-xs font-bold text-navy-700 mr-1.5">[${q.chapter}]</span>
+              <span class="text-sm font-bold text-navy-900">${q.title}</span>
+              ${q.hasSheet ? '<span class="ml-1.5 text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded">用紙あり</span>' : ''}
+            </div>
+            ${badge}
+          </button>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.jump-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.dataset.jumpId;
+          // フィルターを「すべて」に戻して確実にジャンプ
+          state.chapter = 'ALL';
+          state.statusFilter = 'ALL';
+          document.querySelectorAll('.chapter-btn').forEach(b => {
+            b.className = b.dataset.chapter === 'ALL'
+              ? 'chapter-btn active px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition bg-navy-900 text-white'
+              : 'chapter-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition bg-slate-100 text-slate-700 hover:bg-slate-200';
+          });
+          document.querySelectorAll('.status-filter-btn').forEach(b => {
+            b.className = b.dataset.status === 'ALL'
+              ? 'status-filter-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-teal-600 text-white transition'
+              : 'status-filter-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
+          });
+          applyFilters(targetId);
+          listModal.classList.add('hidden');
+        });
+      });
+
+      listModal.classList.remove('hidden');
+    }
+
+    document.getElementById('open-list-btn').addEventListener('click', openListModal);
+    document.getElementById('close-list-btn').addEventListener('click', () => listModal.classList.add('hidden'));
+    document.getElementById('close-list-btn-bottom').addEventListener('click', () => listModal.classList.add('hidden'));
+
+    // 記録リセット確認モーダル
+    const confirmModal = document.getElementById('confirm-modal');
+    document.getElementById('reset-progress-btn').addEventListener('click', () => {
+      confirmModal.classList.remove('hidden');
+    });
+    document.getElementById('cancel-reset-btn').addEventListener('click', () => {
+      confirmModal.classList.add('hidden');
+    });
+    document.getElementById('exec-reset-btn').addEventListener('click', () => {
+      progressMap = {};
+      saveProgress();
+      confirmModal.classList.add('hidden');
+      listModal.classList.add('hidden');
+      renderCard();
+    });
+
+    // キーボードショートカット（Spaceで解答開閉、左右矢印で移動）
+    document.addEventListener('keydown', (e) => {
+      if (!listModal.classList.contains('hidden') || !confirmModal.classList.contains('hidden')) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        toggleAnswer();
+      } else if (e.code === 'ArrowRight') {
+        document.getElementById('next-btn').click();
+      } else if (e.code === 'ArrowLeft') {
+        document.getElementById('prev-btn').click();
+      }
+    });
+
+    // 初期起動
+    updateProgressHeader();
+    applyFilters();
+  </script>
+</body>
+</html>
