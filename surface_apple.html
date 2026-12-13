@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>メモ - Surface Pro ノート</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paperWarm: '#fbf9f5',
+            sidebarWarm: '#f3efe6',
+            cardWarm: '#ffffff',
+            lineWarm: '#e8e2d5',
+            inkMain: '#1f1e1a',
+            inkMuted: '#6e695c',
+            amberAccent: '#eab308',
+            amberDeep: '#b45309',
+          },
+          boxShadow: {
+            '2xs': '0 1px 2px rgba(31, 30, 26, 0.06)',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background-color: #fbf9f5;
+      color: #1f1e1a;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+    }
+
+    /* リッチエディタ内の見出し・引用・コード・チェックリスト装飾 */
+    .note-body {
+      outline: none;
+      line-height: 32px;
+      font-size: 16px;
+      min-height: 448px;
+      caret-color: #ca8a04;
+      word-break: break-word;
+    }
+    .note-body:empty:before {
+      content: attr(data-placeholder);
+      color: #9c9688;
+      pointer-events: none;
+    }
+    .note-body p {
+      margin: 0;
+      min-height: 32px;
+      line-height: 32px;
+    }
+    .note-body h2 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin: 16px 0 8px;
+      line-height: 32px;
+      color: #1f1e1a;
+      letter-spacing: -0.01em;
+    }
+    .note-body h3 {
+      font-size: 1.12rem;
+      font-weight: 700;
+      margin: 16px 0 8px;
+      line-height: 32px;
+      color: #2e2c26;
+    }
+    .note-body ul {
+      list-style-type: disc;
+      padding-left: 1.5rem;
+      margin: 8px 0;
+    }
+    .note-body li {
+      margin: 0;
+      line-height: 32px;
+    }
+    .note-body blockquote {
+      border-left: 3.5px solid #eab308;
+      background-color: rgba(254, 249, 195, 0.72);
+      padding: 8px 14px;
+      margin: 8px 0;
+      line-height: 32px;
+      border-radius: 0 10px 10px 0;
+      color: #3a3524;
+    }
+    .note-body pre {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 0.875rem;
+      background-color: rgba(243, 239, 230, 0.82);
+      border: 1px solid #e5decb;
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin: 8px 0;
+      line-height: 24px;
+      overflow-x: auto;
+      color: #1f1e1a;
+    }
+    .note-body hr {
+      border: none;
+      border-top: 1.5px solid #e8e2d5;
+      margin: 15px 0;
+    }
+
+    /* チェックリストアイテムの見た目はJSイベントで制御 */
+    .todo-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.55rem;
+      margin: 0;
+      padding: 0 4px;
+      min-height: 32px;
+      line-height: 32px;
+      border-radius: 8px;
+      transition: background-color 0.15s ease;
+    }
+    .todo-item:hover {
+      background-color: rgba(234, 179, 8, 0.08);
+    }
+    .todo-checkbox {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 20px;
+      height: 20px;
+      min-width: 20px;
+      margin-top: 6px;
+      border: 2px solid #b8b09c;
+      border-radius: 6px;
+      background: #ffffff;
+      cursor: pointer;
+      display: grid;
+      place-content: center;
+      transition: all 0.15s ease;
+    }
+    .todo-checkbox:checked {
+      background-color: #eab308;
+      border-color: #ca8a04;
+    }
+    .todo-checkbox:checked::before {
+      content: "✓";
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .todo-text {
+      flex: 1;
+      outline: none;
+      min-height: 32px;
+      line-height: 32px;
+    }
+    .todo-item.is-done .todo-text {
+      text-decoration: line-through;
+      color: #8c8678;
+    }
+
+    /* 罫線スタイル（横罫線 / 方眼 / 無地）をテキスト層と手書きインク層が重なる領域に共通適用 */
+    .ruled-paper {
+      background-color: transparent;
+      background-position: 0 0;
+    }
+    .ruled-paper.ruled-lined {
+      background-image:
+        linear-gradient(
+          to bottom,
+          transparent 31px,
+          rgba(168, 154, 126, 0.28) 31px,
+          rgba(168, 154, 126, 0.28) 32px
+        );
+      background-size: 100% 32px;
+    }
+    .ruled-paper.ruled-grid {
+      background-image:
+        linear-gradient(
+          to right,
+          rgba(168, 154, 126, 0.22) 1px,
+          transparent 1px
+        ),
+        linear-gradient(
+          to bottom,
+          rgba(168, 154, 126, 0.22) 1px,
+          transparent 1px
+        );
+      background-size: 24px 24px;
+    }
+    .ruled-paper.ruled-none {
+      background-image: none;
+      background-size: auto;
+    }
+
+    /* 手書き描画レイヤー：描画モード時はタッチスクロールを抑制しパームリジェクションに備える */
+    #inkCanvas {
+      touch-action: none;
+      background-color: transparent;
+    }
+    .ink-mode-active #inkCanvas {
+      pointer-events: auto;
+      cursor: crosshair;
+    }
+    .ink-mode-inactive #inkCanvas {
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body class="h-screen overflow-hidden flex flex-col bg-paperWarm text-inkMain select-none">
+  <!-- トップバー -->
+  <header class="h-13 shrink-0 flex items-center justify-between gap-2 px-3 py-2 bg-sidebarWarm border-b border-lineWarm">
+    <div class="flex items-center gap-2 min-w-0">
+      <button id="toggleSidebarBtn" type="button" title="サイドバーの表示切替"
+        class="p-2 rounded-xl text-inkMain hover:bg-white/80 border border-transparent hover:border-lineWarm transition">
+        ☰
+      </button>
+      <div class="flex items-center gap-2">
+        <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-amberAccent text-white font-bold text-sm shadow-2xs">✎</span>
+        <h1 class="text-sm sm:text-base font-bold tracking-tight truncate">メモ</h1>
+      </div>
+    </div>
+
+    <!-- 中央：検索 -->
+    <div class="flex-1 max-w-md mx-2">
+      <input id="searchInput" type="search" placeholder="メモを検索..."
+        class="w-full px-3 py-1.5 rounded-xl bg-white border border-lineWarm text-sm text-inkMain placeholder:text-inkMuted focus:outline-none focus:ring-2 focus:ring-amberAccent/50" />
+    </div>
+
+    <!-- 右側：新規メモ・入出力 -->
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button id="newNoteBtn" type="button"
+        class="px-3 py-1.5 rounded-xl bg-amberAccent hover:bg-amber-400 text-inkMain font-bold text-xs sm:text-sm shadow-2xs transition">
+        ＋ 新規メモ
+      </button>
+      <button id="exportTxtBtn" type="button" title="現在のメモをテキストで書き出し"
+        class="hidden md:inline-flex px-2.5 py-1.5 rounded-xl bg-white hover:bg-amber-50 border border-lineWarm text-xs font-semibold transition">
+        .txt
+      </button>
+      <button id="exportMdBtn" type="button" title="現在のメモをMarkdownで書き出し"
+        class="hidden md:inline-flex px-2.5 py-1.5 rounded-xl bg-white hover:bg-amber-50 border border-lineWarm text-xs font-semibold transition">
+        .md
+      </button>
+      <button id="exportJsonBtn" type="button" title="全ノートをJSONバックアップ"
+        class="hidden lg:inline-flex px-2.5 py-1.5 rounded-xl bg-white hover:bg-amber-50 border border-lineWarm text-xs font-semibold transition">
+        バックアップ
+      </button>
+      <label class="hidden lg:inline-flex items-center px-2.5 py-1.5 rounded-xl bg-white hover:bg-amber-50 border border-lineWarm text-xs font-semibold cursor-pointer transition"
+        title="JSONバックアップから復元">
+        復元
+        <input id="importJsonInput" type="file" accept="application/json,.json" class="hidden" />
+      </label>
+    </div>
+  </header>
+
+  <!-- メイン2カラム領域 -->
+  <div class="flex-1 min-h-0 flex overflow-hidden">
+    <!-- 左サイドバー（フォルダ＆ノート一覧） -->
+    <aside id="sidebarPanel"
+      class="w-72 sm:w-80 shrink-0 flex flex-col bg-sidebarWarm border-r border-lineWarm overflow-hidden">
+      <!-- フォルダ一覧 -->
+      <div id="folderList" class="p-2.5 space-y-1 border-b border-lineWarm shrink-0"></div>
+
+      <!-- ノート一覧 -->
+      <div id="noteList" class="flex-1 overflow-y-auto p-2.5 space-y-1.5"></div>
+
+      <div class="px-3 py-2 text-[11px] text-inkMuted border-t border-lineWarm bg-paperWarm/60 flex items-center justify-between">
+        <span id="saveStatusLabel">自動保存済み</span>
+        <button id="clearStrokesBtn" type="button" class="text-amberDeep hover:underline font-medium">
+          手書き消去
+        </button>
+      </div>
+    </aside>
+
+    <!-- 右エディタ領域 -->
+    <main class="flex-1 min-w-0 flex flex-col bg-paperWarm overflow-hidden">
+      <!-- ツールバー（テキスト/手書き切替・書式・罫線・フォルダ移動・ピン・削除） -->
+      <div class="shrink-0 flex flex-wrap items-center gap-2 px-4 py-2.5 bg-white/80 border-b border-lineWarm">
+        <!-- 入力モード切替 -->
+        <div class="inline-flex items-center rounded-xl bg-sidebarWarm p-0.5 border border-lineWarm">
+          <button id="modeTextBtn" type="button"
+            class="px-3 py-1 rounded-lg text-xs font-bold bg-white text-amberDeep shadow-2xs transition">
+            テキスト
+          </button>
+          <button id="modeInkBtn" type="button"
+            class="px-3 py-1 rounded-lg text-xs font-bold text-inkMuted hover:text-inkMain transition">
+            手書き
+          </button>
+        </div>
+
+        <!-- テキスト書式ボタン -->
+        <div id="textFormatToolbar" class="flex flex-wrap items-center gap-1">
+          <button type="button" data-cmd="bold" title="太字"
+            class="fmt-btn px-2 py-1 rounded-lg text-xs font-bold bg-sidebarWarm hover:bg-amber-100 border border-lineWarm">
+            B
+          </button>
+          <button type="button" data-cmd="italic" title="斜体"
+            class="fmt-btn px-2 py-1 rounded-lg text-xs italic bg-sidebarWarm hover:bg-amber-100 border border-lineWarm">
+            I
+          </button>
+          <button type="button" data-block="h2" title="見出し2"
+            class="fmt-btn px-2 py-1 rounded-lg text-xs font-bold bg-sidebarWarm hover:bg-amber-100 border border-lineWarm">
+            H2
+          </button>
+          <button type="button" data-block="h3" title="見出し3"
+            class="fmt-btn px-2 py-1 rounded-lg text-xs font-bold bg-sidebarWarm hover:bg-amber-100 border border-lineWarm">
+            H3
+          </button>
+          <button type="button" data-cmd="insertUnorderedList" title="箇条書き"
+            class="fmt-btn px-2 py-1 rounded-lg text-xs bg-sidebarWarm hover:bg-amber-100 border border-lineWarm">
+            • リスト
+          </button>
+          <button id="insertTodoBtn" type="button" title="チェックリストを追加"
+            class="px-2 py-1 rounded-lg text-xs bg-sidebarWarm hover:bg-amber-100 border border-lineWarm">
+            ☑ ToDo
+          </button>
+          <button type="button" data-block="blockquote" title="引用"
+            class="fmt-btn px-2 py-1 rounded-lg text-xs bg-sidebarWarm hover:bg-amber-100 border border-lineWarm">
+            ❝ 引用
+          </button>
+          <button type="button" data-block="pre" title="コードブロック"
+            class="fmt-btn px-2 py-1 rounded-lg text-xs font-mono bg-sidebarWarm hover:bg-amber-100 border border-lineWarm">
+            &lt;/&gt;
+          </button>
+        </div>
+
+        <!-- 手書きツールバー -->
+        <div id="inkToolbar" class="hidden flex-wrap items-center gap-1.5">
+          <button type="button" data-tool="pen"
+            class="ink-tool-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-100 text-amberDeep border border-amber-300">
+            ペン
+          </button>
+          <button type="button" data-tool="highlighter"
+            class="ink-tool-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-sidebarWarm text-inkMuted border border-lineWarm">
+            蛍光ペン
+          </button>
+          <button type="button" data-tool="eraser"
+            class="ink-tool-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-sidebarWarm text-inkMuted border border-lineWarm">
+            消しゴム
+          </button>
+          <label class="inline-flex items-center gap-1 text-xs text-inkMuted ml-1">
+            色
+            <input id="inkColorInput" type="color" value="#1f1e1a" class="w-6 h-6 rounded cursor-pointer border-0 bg-transparent" />
+          </label>
+          <label class="inline-flex items-center gap-1 text-xs text-inkMuted">
+            太さ
+            <input id="inkSizeInput" type="range" min="1" max="24" value="4" class="w-20 accent-amber-500" />
+          </label>
+          <button id="undoStrokeBtn" type="button"
+            class="px-2 py-1 rounded-lg text-xs bg-sidebarWarm hover:bg-amber-100 border border-lineWarm">
+            元に戻す
+          </button>
+        </div>
+
+        <!-- 右端：罫線切替・フォルダ移動・ピン留め・削除 -->
+        <div class="ml-auto flex flex-wrap items-center gap-1.5">
+          <!-- 罫線切替コントロール（横罫線 / 方眼 / 無地） -->
+          <div id="ruledStyleGroup" role="group" aria-label="罫線スタイル"
+            class="inline-flex items-center rounded-xl bg-sidebarWarm p-0.5 border border-lineWarm">
+            <button type="button" data-ruled="lined" title="横罫線を表示"
+              class="ruled-btn px-2 py-1 rounded-lg text-xs font-semibold transition">
+              横罫線
+            </button>
+            <button type="button" data-ruled="grid" title="方眼を表示"
+              class="ruled-btn px-2 py-1 rounded-lg text-xs font-semibold transition">
+              方眼
+            </button>
+            <button type="button" data-ruled="none" title="無地（罫線なし）"
+              class="ruled-btn px-2 py-1 rounded-lg text-xs font-semibold transition">
+              無地
+            </button>
+          </div>
+
+          <select id="noteFolderSelect" title="保存先フォルダ"
+            class="px-2.5 py-1 rounded-xl bg-sidebarWarm border border-lineWarm text-xs font-semibold text-inkMain focus:outline-none">
+          </select>
+
+          <button id="pinNoteBtn" type="button" title="ピン留め切替"
+            class="px-2.5 py-1 rounded-xl bg-sidebarWarm hover:bg-amber-100 border border-lineWarm text-xs font-semibold transition">
+            📌 ピン
+          </button>
+
+          <button id="deleteNoteBtn" type="button" title="メモを削除"
+            class="px-2.5 py-1 rounded-xl bg-sidebarWarm hover:bg-red-50 hover:text-red-700 border border-lineWarm text-xs font-semibold transition">
+            削除
+          </button>
+        </div>
+      </div>
+
+      <!-- メモ本文スクロール領域 -->
+      <div id="editorScrollArea" class="flex-1 overflow-y-auto px-4 sm:px-8 py-6">
+        <div id="emptyNoteState" class="hidden max-w-2xl mx-auto text-center py-20 text-inkMuted">
+          <p class="text-base font-semibold mb-3">表示できるメモがありません</p>
+          <button id="emptyCreateBtn" type="button"
+            class="px-4 py-2 rounded-xl bg-amberAccent text-inkMain font-bold text-sm">
+            新しいメモを作成
+          </button>
+        </div>
+
+        <div id="noteEditorContainer" class="max-w-3xl mx-auto bg-cardWarm rounded-2xl border border-lineWarm shadow-2xs p-5 sm:p-8">
+          <input id="noteTitleInput" type="text" placeholder="タイトルを入力..."
+            class="w-full text-xl sm:text-2xl font-bold text-inkMain placeholder:text-stone-400 bg-transparent border-0 focus:outline-none mb-1" />
+
+          <div id="noteUpdatedLabel" class="text-xs text-inkMuted mb-5 pb-3 border-b border-lineWarm"></div>
+
+          <!-- 本文＆手書きキャンバスを重ねるラッパー（罫線と座標基準を一致させる） -->
+          <div id="writingAreaWrapper" class="relative ruled-paper ruled-lined">
+            <div id="noteBodyEditor" class="note-body" contenteditable="true"
+              data-placeholder="ここにメモを入力するか、上の「手書き」からSurfaceペン・指で直接描けます..."></div>
+
+            <!-- 手書きストローク描画用Canvas -->
+            <canvas id="inkCanvas" class="absolute inset-0 w-full h-full rounded-xl"></canvas>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toastBanner"
+    class="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-inkMain text-white text-xs font-semibold shadow-lg opacity-0 pointer-events-none transition-opacity duration-200">
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'surface_apple_notes_v1';
+
+      const FOLDERS = [
+        { id: 'all', name: 'すべてのメモ', icon: '🗂️' },
+        { id: 'quick', name: 'クイックメモ', icon: '⚡' },
+        { id: 'study', name: '学習・ノート', icon: '📘' },
+        { id: 'ideas', name: 'アイデア', icon: '💡' },
+      ];
+
+      function createSampleNotes() {
+        const now = new Date().toISOString();
+        return [
+          {
+            id: 'note-welcome-1',
+            folder: 'study',
+            title: 'Surface Pro でのノート活用メモ',
+            ruledStyle: 'lined',
+            bodyHtml: [
+              '<p>Surfaceペンやタッチ操作でも快適に使える、温かみのあるノートアプリです。</p>',
+              '<h2>使い方のポイント</h2>',
+              '<ul><li>上部の<strong>「手書き」</strong>を押すと、ペンや指で直接メモや図を描けます。</li><li><strong>「テキスト」</strong>に戻すと、キーボードやタッチキーボードで文章やToDoを編集できます。</li></ul>',
+              '<div class="todo-item" data-todo="true"><input type="checkbox" class="todo-checkbox" /><div class="todo-text" contenteditable="true">次の模試範囲を書き出す</div></div>',
+              '<div class="todo-item is-done" data-todo="true"><input type="checkbox" class="todo-checkbox" checked /><div class="todo-text" contenteditable="true">手書きとテキストの切り替えを試す</div></div>',
+              '<blockquote>余白にサッと図解を描いてから、要点だけを箇条書きにまとめると復習しやすくなります。</blockquote>',
+            ].join(''),
+            strokes: [],
+            pinned: true,
+            updatedAt: now,
+          },
+          {
+            id: 'note-quick-2',
+            folder: 'quick',
+            title: 'ちょっとした思いつき・買い物リスト',
+            ruledStyle: 'lined',
+            bodyHtml: [
+              '<p>あとで確認したいことをサッと残す用メモ。</p>',
+              '<div class="todo-item" data-todo="true"><input type="checkbox" class="todo-checkbox" /><div class="todo-text" contenteditable="true">替え芯（HB / 2H）のストック確認</div></div>',
+              '<div class="todo-item" data-todo="true"><input type="checkbox" class="todo-checkbox" /><div class="todo-text" contenteditable="true">週末の資料PDFを整理する</div></div>',
+            ].join(''),
+            strokes: [],
+            pinned: false,
+            updatedAt: now,
+          },
+          {
+            id: 'note-ideas-3',
+            folder: 'ideas',
+            title: '新しい学習フローのアイデア',
+            ruledStyle: 'grid',
+            bodyHtml: [
+              '<p>問題を解く前に「狙い」を1行書いておくと、間違えたときの振り返りが早くなるはず。</p>',
+              '<pre>1. 問題の前提を1文で書く\n2. 使うルール・公式をメモする\n3. 間違えた理由をタグ付けする</pre>',
+            ].join(''),
+            strokes: [],
+            pinned: false,
+            updatedAt: now,
+          },
+        ];
+      }
+
+      // アプリケーション状態
+      let state = {
+        notes: [],
+        activeFolder: 'all',
+        activeNoteId: null,
+        searchQuery: '',
+        inputMode: 'text',   // 'text' | 'ink'
+        ruledStyle: 'lined', // 'lined' | 'grid' | 'none'
+        inkTool: 'pen',      // 'pen' | 'highlighter' | 'eraser'
+        inkColor: '#1f1e1a',
+        inkSize: 4,
+        sidebarOpen: true,
+      };
+
+      const els = {
+        toggleSidebarBtn: document.getElementById('toggleSidebarBtn'),
+        sidebarPanel: document.getElementById('sidebarPanel'),
+        folderList: document.getElementById('folderList'),
+        noteList: document.getElementById('noteList'),
+        searchInput: document.getElementById('searchInput'),
+        newNoteBtn: document.getElementById('newNoteBtn'),
+        emptyCreateBtn: document.getElementById('emptyCreateBtn'),
+        exportTxtBtn: document.getElementById('exportTxtBtn'),
+        exportMdBtn: document.getElementById('exportMdBtn'),
+        exportJsonBtn: document.getElementById('exportJsonBtn'),
+        importJsonInput: document.getElementById('importJsonInput'),
+        saveStatusLabel: document.getElementById('saveStatusLabel'),
+        clearStrokesBtn: document.getElementById('clearStrokesBtn'),
+        modeTextBtn: document.getElementById('modeTextBtn'),
+        modeInkBtn: document.getElementById('modeInkBtn'),
+        textFormatToolbar: document.getElementById('textFormatToolbar'),
+        inkToolbar: document.getElementById('inkToolbar'),
+        inkToolBtns: [...document.querySelectorAll('.ink-tool-btn')],
+        ruledBtns: [...document.querySelectorAll('.ruled-btn[data-ruled]')],
+        inkColorInput: document.getElementById('inkColorInput'),
+        inkSizeInput: document.getElementById('inkSizeInput'),
+        undoStrokeBtn: document.getElementById('undoStrokeBtn'),
+        noteFolderSelect: document.getElementById('noteFolderSelect'),
+        pinNoteBtn: document.getElementById('pinNoteBtn'),
+        deleteNoteBtn: document.getElementById('deleteNoteBtn'),
+        editorScrollArea: document.getElementById('editorScrollArea'),
+        emptyNoteState: document.getElementById('emptyNoteState'),
+        noteEditorContainer: document.getElementById('noteEditorContainer'),
+        noteTitleInput: document.getElementById('noteTitleInput'),
+        noteUpdatedLabel: document.getElementById('noteUpdatedLabel'),
+        writingAreaWrapper: document.getElementById('writingAreaWrapper'),
+        noteBodyEditor: document.getElementById('noteBodyEditor'),
+        inkCanvas: document.getElementById('inkCanvas'),
+        toastBanner: document.getElementById('toastBanner'),
+      };
+
+      const inkCtx = els.inkCanvas.getContext('2d');
+      let toastTimer = null;
+      let activeStroke = null;
+      let isDrawing = false;
+
+      function showToast(message) {
+        els.toastBanner.textContent = message;
+        els.toastBanner.classList.remove('opacity-0', 'pointer-events-none');
+        els.toastBanner.classList.add('opacity-100');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          els.toastBanner.classList.remove('opacity-100');
+          els.toastBanner.classList.add('opacity-0', 'pointer-events-none');
+        }, 2000);
+      }
+
+      function formatTimestamp(isoStr) {
+        if (!isoStr) return '';
+        const d = new Date(isoStr);
+        if (Number.isNaN(d.getTime())) return '';
+        return d.toLocaleString('ja-JP', {
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+        });
+      }
+
+      function persistToStorage(showSaved = true) {
+        try {
+          const payload = {
+            notes: state.notes,
+            activeFolder: state.activeFolder,
+            activeNoteId: state.activeNoteId,
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+          if (showSaved) {
+            els.saveStatusLabel.textContent = '自動保存済み';
+          }
+        } catch (err) {
+          console.error('保存エラー:', err);
+          els.saveStatusLabel.textContent = '保存容量に注意';
+        }
+      }
+
+      function loadFromStorage() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            state.notes = createSampleNotes();
+            state.activeNoteId = state.notes[0].id;
+            return;
+          }
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.notes) && parsed.notes.length > 0) {
+            state.notes = parsed.notes.map(n => ({
+              ...n,
+              ruledStyle: ['lined', 'grid', 'none'].includes(n.ruledStyle) ? n.ruledStyle : 'lined',
+              strokes: Array.isArray(n.strokes) ? n.strokes : [],
+            }));
+            state.activeFolder = FOLDERS.some(f => f.id === parsed.activeFolder) ? parsed.activeFolder : 'all';
+            state.activeNoteId = parsed.activeNoteId || state.notes[0].id;
+            if (!state.notes.some(n => n.id === state.activeNoteId)) {
+              state.activeNoteId = state.notes[0].id;
+            }
+          } else {
+            state.notes = createSampleNotes();
+            state.activeNoteId = state.notes[0].id;
+          }
+        } catch (err) {
+          console.error('読み込みエラー:', err);
+          state.notes = createSampleNotes();
+          state.activeNoteId = state.notes[0].id;
+        }
+      }
+
+      function getActiveNote() {
+        return state.notes.find(n => n.id === state.activeNoteId) || null;
+      }
+
+      function getFilteredNotes() {
+        const q = state.searchQuery.trim().toLowerCase();
+        return state.notes
+          .filter(note => {
+            const folderOk = state.activeFolder === 'all' || note.folder === state.activeFolder;
+            if (!folderOk) return false;
+            if (!q) return true;
+            const titleMatch = (note.title || '').toLowerCase().includes(q);
+            const plainText = stripHtml(note.bodyHtml || '').toLowerCase();
+            return titleMatch || plainText.includes(q);
+          })
+          .sort((a, b) => {
+            if (!!a.pinned !== !!b.pinned) return a.pinned ? -1 : 1;
+            return new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0);
+          });
+      }
+
+      function stripHtml(html) {
+        const tmp = document.createElement('div');
+        tmp.innerHTML = html || '';
+        return (tmp.textContent || tmp.innerText || '').trim();
+      }
+
+      function populateFolderSelect() {
+        const editableFolders = FOLDERS.filter(f => f.id !== 'all');
+        els.noteFolderSelect.innerHTML = editableFolders
+          .map(f => `<option value="${f.id}">${f.icon} ${f.name}</option>`)
+          .join('');
+      }
+
+      function renderFolderList() {
+        els.folderList.innerHTML = FOLDERS.map(folder => {
+          const count = folder.id === 'all'
+            ? state.notes.length
+            : state.notes.filter(n => n.folder === folder.id).length;
+          const active = state.activeFolder === folder.id;
+          return `
+            <button type="button" data-folder-id="${folder.id}"
+              class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${
+                active
+                  ? 'bg-amberAccent/25 text-inkMain border border-amber-400/60'
+                  : 'text-inkMain hover:bg-white/70 border border-transparent'
+              }">
+              <span class="flex items-center gap-2 truncate">
+                <span>${folder.icon}</span>
+                <span class="truncate">${folder.name}</span>
+              </span>
+              <span class="text-xs px-2 py-0.5 rounded-full bg-white/80 text-inkMuted">${count}</span>
+            </button>
+          `;
+        }).join('');
+
+        [...els.folderList.querySelectorAll('[data-folder-id]')].forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.activeFolder = btn.dataset.folderId;
+            const filtered = getFilteredNotes();
+            if (filtered.length > 0 && !filtered.some(n => n.id === state.activeNoteId)) {
+              state.activeNoteId = filtered[0].id;
+            }
+            renderFolderList();
+            renderNoteList();
+            loadActiveNoteToEditor();
+            persistToStorage(false);
+          });
+        });
+      }
+
+      function renderNoteList() {
+        const notes = getFilteredNotes();
+        if (notes.length === 0) {
+          els.noteList.innerHTML = `
+            <div class="text-center py-8 px-3 text-xs text-inkMuted">
+              該当するメモはありません
+            </div>
+          `;
+          return;
+        }
+
+        els.noteList.innerHTML = notes.map(note => {
+          const isSelected = note.id === state.activeNoteId;
+          const preview = stripHtml(note.bodyHtml || '') || (note.strokes && note.strokes.length > 0 ? '手書きメモあり' : '本文なし');
+          return `
+            <button type="button" data-note-id="${note.id}"
+              class="w-full text-left p-3 rounded-xl border transition ${
+                isSelected
+                  ? 'bg-white border-amber-400 shadow-2xs'
+                  : 'bg-paperWarm/70 hover:bg-white border-lineWarm/80'
+              }">
+              <div class="flex items-start justify-between gap-1.5 mb-1">
+                <span class="font-bold text-sm text-inkMain line-clamp-1">
+                  ${note.pinned ? '📌 ' : ''}${escapeHtml(note.title || '無題のメモ')}
+                </span>
+              </div>
+              <p class="text-xs text-inkMuted line-clamp-2 mb-1.5">${escapeHtml(preview)}</p>
+              <div class="text-[11px] text-stone-400">${formatTimestamp(note.updatedAt)}</div>
+            </button>
+          `;
+        }).join('');
+
+        [...els.noteList.querySelectorAll('[data-note-id]')].forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.activeNoteId = btn.dataset.noteId;
+            renderNoteList();
+            loadActiveNoteToEditor();
+            persistToStorage(false);
+          });
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // 罫線スタイル（横罫線 / 方眼 / 無地）を適用し、ノートごとに保存
+      function applyRuledStyle(style, { save = true, toast = false } = {}) {
+        const validStyle = ['lined', 'grid', 'none'].includes(style) ? style : 'lined';
+        state.ruledStyle = validStyle;
+
+        const note = getActiveNote();
+        if (note) {
+          note.ruledStyle = validStyle;
+        }
+
+        els.writingAreaWrapper.classList.remove('ruled-lined', 'ruled-grid', 'ruled-none');
+        els.writingAreaWrapper.classList.add('ruled-paper', `ruled-${validStyle}`);
+
+        els.ruledBtns.forEach(btn => {
+          const isCurrent = btn.dataset.ruled === validStyle;
+          btn.className = isCurrent
+            ? 'ruled-btn px-2 py-1 rounded-lg text-xs font-semibold bg-white text-amberDeep shadow-2xs transition'
+            : 'ruled-btn px-2 py-1 rounded-lg text-xs font-semibold text-inkMuted hover:text-inkMain transition';
+        });
+
+        if (save && note) {
+          note.updatedAt = new Date().toISOString();
+          els.noteUpdatedLabel.textContent = `最終更新: ${formatTimestamp(note.updatedAt)}`;
+          renderNoteList();
+          persistToStorage(true);
+        }
+
+        if (toast) {
+          const labelMap = { lined: '横罫線', grid: '方眼', none: '無地' };
+          showToast(`罫線を「${labelMap[validStyle]}」に切り替えました`);
+        }
+      }
+
+      function setInputMode(mode) {
+        state.inputMode = mode === 'ink' ? 'ink' : 'text';
+        const isInk = state.inputMode === 'ink';
+
+        els.modeTextBtn.className = !isInk
+          ? 'px-3 py-1 rounded-lg text-xs font-bold bg-white text-amberDeep shadow-2xs transition'
+          : 'px-3 py-1 rounded-lg text-xs font-bold text-inkMuted hover:text-inkMain transition';
+        els.modeInkBtn.className = isInk
+          ? 'px-3 py-1 rounded-lg text-xs font-bold bg-white text-amberDeep shadow-2xs transition'
+          : 'px-3 py-1 rounded-lg text-xs font-bold text-inkMuted hover:text-inkMain transition';
+
+        els.textFormatToolbar.classList.toggle('hidden', isInk);
+        els.inkToolbar.classList.toggle('hidden', !isInk);
+        els.inkToolbar.classList.toggle('flex', isInk);
+
+        els.writingAreaWrapper.classList.toggle('ink-mode-active', isInk);
+        els.writingAreaWrapper.classList.toggle('ink-mode-inactive', !isInk);
+        els.noteBodyEditor.setAttribute('contenteditable', isInk ? 'false' : 'true');
+      }
+
+      function syncTodoStatesInDom() {
+        const items = els.noteBodyEditor.querySelectorAll('.todo-item');
+        items.forEach(item => {
+          const cb = item.querySelector('.todo-checkbox');
+          const txt = item.querySelector('.todo-text');
+          if (cb) {
+            item.classList.toggle('is-done', !!cb.checked);
+            if (cb.checked) {
+              cb.setAttribute('checked', 'checked');
+            } else {
+              cb.removeAttribute('checked');
+            }
+          }
+          if (txt && !txt.hasAttribute('contenteditable')) {
+            txt.setAttribute('contenteditable', 'true');
+          }
+        });
+      }
+
+      function loadActiveNoteToEditor() {
+        const note = getActiveNote();
+        if (!note) {
+          els.noteEditorContainer.classList.add('hidden');
+          els.emptyNoteState.classList.remove('hidden');
+          return;
+        }
+
+        els.emptyNoteState.classList.add('hidden');
+        els.noteEditorContainer.classList.remove('hidden');
+
+        els.noteTitleInput.value = note.title || '';
+        els.noteBodyEditor.innerHTML = note.bodyHtml || '';
+        els.noteFolderSelect.value = note.folder && note.folder !== 'all' ? note.folder : 'quick';
+        els.noteUpdatedLabel.textContent = `最終更新: ${formatTimestamp(note.updatedAt)}`;
+        els.pinNoteBtn.classList.toggle('bg-amber-100', !!note.pinned);
+        els.pinNoteBtn.classList.toggle('text-amberDeep', !!note.pinned);
+
+        applyRuledStyle(note.ruledStyle || 'lined', { save: false, toast: false });
+        syncTodoStatesInDom();
+        renderNoteList();
+        resizeAndRedrawInkCanvas();
+        persistToStorage(false);
+      }
+
+      function saveCurrentEditorChanges() {
+        const note = getActiveNote();
+        if (!note) return;
+        syncTodoStatesInDom();
+        note.title = els.noteTitleInput.value;
+        note.bodyHtml = els.noteBodyEditor.innerHTML;
+        note.updatedAt = new Date().toISOString();
+        els.noteUpdatedLabel.textContent = `最終更新: ${formatTimestamp(note.updatedAt)}`;
+        renderNoteList();
+        persistToStorage(true);
+      }
+
+      function createNewNote() {
+        const targetFolder = state.activeFolder === 'all' ? 'quick' : state.activeFolder;
+        const newNote = {
+          id: 'note-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          folder: targetFolder,
+          title: '',
+          ruledStyle: state.ruledStyle || 'lined',
+          bodyHtml: '',
+          strokes: [],
+          pinned: false,
+          updatedAt: new Date().toISOString(),
+        };
+        state.notes.unshift(newNote);
+        state.activeNoteId = newNote.id;
+        renderFolderList();
+        renderNoteList();
+        loadActiveNoteToEditor();
+        setInputMode('text');
+        els.noteTitleInput.focus();
+        persistToStorage(true);
+        showToast('新しいメモを作成しました');
+      }
+
+      function deleteActiveNote() {
+        const note = getActiveNote();
+        if (!note) return;
+        const idx = state.notes.findIndex(n => n.id === note.id);
+        if (idx === -1) return;
+        state.notes.splice(idx, 1);
+        state.activeNoteId = state.notes.length > 0 ? state.notes[0].id : null;
+        renderFolderList();
+        renderNoteList();
+        loadActiveNoteToEditor();
+        persistToStorage(true);
+        showToast('メモを削除しました');
+      }
+
+      function insertTodoItem() {
+        if (state.inputMode === 'ink') {
+          setInputMode('text');
+        }
+        els.noteBodyEditor.focus();
+        const todoHtml =
+          '<div class="todo-item" data-todo="true"><input type="checkbox" class="todo-checkbox" /><div class="todo-text" contenteditable="true"></div></div><p><br></p>';
+        document.execCommand('insertHTML', false, todoHtml);
+        syncTodoStatesInDom();
+        const todos = els.noteBodyEditor.querySelectorAll('.todo-item .todo-text');
+        if (todos.length > 0) {
+          todos[todos.length - 1].focus();
+        }
+        saveCurrentEditorChanges();
+      }
+
+      function applyBlockTag(tagName) {
+        if (state.inputMode === 'ink') setInputMode('text');
+        els.noteBodyEditor.focus();
+        document.execCommand('formatBlock', false, tagName);
+        saveCurrentEditorChanges();
+      }
+
+      // 手書きCanvas描画処理（相対座標 0..1 で保持しリサイズに追従）
+      function resizeAndRedrawInkCanvas() {
+        const rect = els.writingAreaWrapper.getBoundingClientRect();
+        const width = Math.max(1, Math.round(rect.width));
+        const height = Math.max(1, Math.round(rect.height));
+        const dpr = window.devicePixelRatio || 1;
+
+        els.inkCanvas.width = Math.round(width * dpr);
+        els.inkCanvas.height = Math.round(height * dpr);
+        inkCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        redrawAllStrokes(width, height);
+      }
+
+      function redrawAllStrokes(cssWidth, cssHeight) {
+        const rect = els.writingAreaWrapper.getBoundingClientRect();
+        const w = cssWidth || Math.max(1, rect.width);
+        const h = cssHeight || Math.max(1, rect.height);
+
+        inkCtx.clearRect(0, 0, w, h);
+        const note = getActiveNote();
+        if (!note || !Array.isArray(note.strokes)) return;
+
+        note.strokes.forEach(stroke => {
+          drawSingleStroke(stroke, w, h);
+        });
+      }
+
+      function drawSingleStroke(stroke, w, h) {
+        if (!stroke || !Array.isArray(stroke.points) || stroke.points.length === 0) return;
+
+        inkCtx.save();
+        inkCtx.lineCap = 'round';
+        inkCtx.lineJoin = 'round';
+
+        if (stroke.tool === 'eraser') {
+          inkCtx.globalCompositeOperation = 'destination-out';
+          inkCtx.strokeStyle = 'rgba(0,0,0,1)';
+          inkCtx.lineWidth = Math.max(12, (stroke.size || 4) * 3);
+        } else if (stroke.tool === 'highlighter') {
+          inkCtx.globalCompositeOperation = 'multiply';
+          inkCtx.strokeStyle = stroke.color || '#fef08a';
+          inkCtx.globalAlpha = 0.38;
+          inkCtx.lineWidth = Math.max(14, (stroke.size || 4) * 3.5);
+        } else {
+          inkCtx.globalCompositeOperation = 'source-over';
+          inkCtx.strokeStyle = stroke.color || '#1f1e1a';
+          inkCtx.globalAlpha = 1;
+          inkCtx.lineWidth = stroke.size || 4;
+        }
+
+        const pts = stroke.points.map(p => ({
+          x: p.nx * w,
+          y: p.ny * h,
+          pressure: p.pressure || 0.5,
+        }));
+
+        if (pts.length === 1) {
+          const r = (inkCtx.lineWidth / 2) * (stroke.tool === 'pen' ? (0.7 + pts[0].pressure * 0.6) : 1);
+          inkCtx.beginPath();
+          inkCtx.arc(pts[0].x, pts[0].y, Math.max(1, r), 0, Math.PI * 2);
+          inkCtx.fillStyle = inkCtx.strokeStyle;
+          inkCtx.globalAlpha = inkCtx.globalAlpha;
+          inkCtx.fill();
+          inkCtx.restore();
+          return;
+        }
+
+        for (let i = 1; i < pts.length; i++) {
+          const prev = pts[i - 1];
+          const curr = pts[i];
+          inkCtx.beginPath();
+          if (stroke.tool === 'pen') {
+            const pFactor = 0.65 + ((prev.pressure + curr.pressure) / 2) * 0.7;
+            inkCtx.lineWidth = Math.max(1, (stroke.size || 4) * pFactor);
+          }
+          inkCtx.moveTo(prev.x, prev.y);
+          inkCtx.lineTo(curr.x, curr.y);
+          inkCtx.stroke();
+        }
+
+        inkCtx.restore();
+      }
+
+      function getNormalizedPoint(e) {
+        const rect = els.inkCanvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        return {
+          nx: Math.min(1, Math.max(0, x / Math.max(1, rect.width))),
+          ny: Math.min(1, Math.max(0, y / Math.max(1, rect.height))),
+          pressure: typeof e.pressure === 'number' && e.pressure > 0 ? e.pressure : 0.5,
+        };
+      }
+
+      function bindInkEvents() {
+        els.inkCanvas.addEventListener('pointerdown', e => {
+          if (state.inputMode !== 'ink') return;
+          if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+          e.preventDefault();
+          els.inkCanvas.setPointerCapture(e.pointerId);
+
+          const note = getActiveNote();
+          if (!note) return;
+
+          isDrawing = true;
+          const pt = getNormalizedPoint(e);
+          activeStroke = {
+            tool: state.inkTool,
+            color: state.inkColor,
+            size: Number(state.inkSize) || 4,
+            points: [pt],
+          };
+          note.strokes.push(activeStroke);
+          redrawAllStrokes();
+        });
+
+        els.inkCanvas.addEventListener('pointermove', e => {
+          if (!isDrawing || !activeStroke) return;
+          e.preventDefault();
+          activeStroke.points.push(getNormalizedPoint(e));
+          redrawAllStrokes();
+        });
+
+        function finishStroke(e) {
+          if (!isDrawing) return;
+          if (e && els.inkCanvas.hasPointerCapture && els.inkCanvas.hasPointerCapture(e.pointerId)) {
+            els.inkCanvas.releasePointerCapture(e.pointerId);
+          }
+          isDrawing = false;
+          activeStroke = null;
+          const note = getActiveNote();
+          if (note) {
+            note.updatedAt = new Date().toISOString();
+            els.noteUpdatedLabel.textContent = `最終更新: ${formatTimestamp(note.updatedAt)}`;
+            renderNoteList();
+            persistToStorage(true);
+          }
+        }
+
+        els.inkCanvas.addEventListener('pointerup', finishStroke);
+        els.inkCanvas.addEventListener('pointercancel', finishStroke);
+      }
+
+      // 書き出し・バックアップ・復元
+      function downloadFile(filename, content, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      function exportActiveNoteAsText() {
+        const note = getActiveNote();
+        if (!note) return;
+        const safeTitle = (note.title || '無題のメモ').replace(/[\\/:*?"<>|]/g, '_');
+        const text = `${note.title || '無題のメモ'}\n${'='.repeat(20)}\n${stripHtml(note.bodyHtml || '')}`;
+        downloadFile(`${safeTitle}.txt`, text, 'text/plain;charset=utf-8');
+        showToast('.txt で書き出しました');
+      }
+
+      function exportActiveNoteAsMarkdown() {
+        const note = getActiveNote();
+        if (!note) return;
+        const safeTitle = (note.title || '無題のメモ').replace(/[\\/:*?"<>|]/g, '_');
+        const temp = document.createElement('div');
+        temp.innerHTML = note.bodyHtml || '';
+
+        const lines = [`# ${note.title || '無題のメモ'}`, ''];
+        temp.childNodes.forEach(node => {
+          if (node.nodeType === Node.TEXT_NODE) {
+            const t = node.textContent.trim();
+            if (t) lines.push(t, '');
+            return;
+          }
+          if (node.nodeType !== Node.ELEMENT_NODE) return;
+          const tag = node.tagName.toLowerCase();
+          if (tag === 'h2') lines.push(`## ${node.textContent.trim()}`, '');
+          else if (tag === 'h3') lines.push(`### ${node.textContent.trim()}`, '');
+          else if (tag === 'blockquote') lines.push(`> ${node.textContent.trim()}`, '');
+          else if (tag === 'pre') lines.push('```', node.textContent, '```', '');
+          else if (tag === 'ul') {
+            node.querySelectorAll('li').forEach(li => lines.push(`- ${li.textContent.trim()}`));
+            lines.push('');
+          } else if (node.classList.contains('todo-item')) {
+            const checked = !!node.querySelector('.todo-checkbox')?.checked;
+            const txt = node.querySelector('.todo-text')?.textContent.trim() || '';
+            lines.push(`- [${checked ? 'x' : ' '}] ${txt}`);
+          } else {
+            const txt = node.textContent.trim();
+            if (txt) lines.push(txt, '');
+          }
+        });
+
+        downloadFile(`${safeTitle}.md`, lines.join('\n').trim() + '\n', 'text/markdown;charset=utf-8');
+        showToast('.md で書き出しました');
+      }
+
+      function exportAllNotesJson() {
+        const data = {
+          exportedAt: new Date().toISOString(),
+          notes: state.notes,
+        };
+        downloadFile('surface-apple-notes-backup.json', JSON.stringify(data, null, 2), 'application/json');
+        showToast('全ノートをJSONバックアップしました');
+      }
+
+      function importNotesJson(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || '{}'));
+            const items = Array.isArray(parsed) ? parsed : parsed.notes;
+            if (!Array.isArray(items)) {
+              showToast('JSONの形式が正しくありません');
+              return;
+            }
+            const existingIds = new Set(state.notes.map(n => n.id));
+            const imported = items.map(item => {
+              const rawId = item.id || ('imp-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6));
+              const finalId = existingIds.has(rawId)
+                ? 'imp-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)
+                : rawId;
+              existingIds.add(finalId);
+              return {
+                id: finalId,
+                folder: FOLDERS.some(f => f.id === item.folder && f.id !== 'all') ? item.folder : 'quick',
+                title: String(item.title || ''),
+                ruledStyle: ['lined', 'grid', 'none'].includes(item.ruledStyle) ? item.ruledStyle : 'lined',
+                bodyHtml: String(item.bodyHtml || ''),
+                strokes: Array.isArray(item.strokes) ? item.strokes : [],
+                pinned: Boolean(item.pinned),
+                updatedAt: item.updatedAt || new Date().toISOString(),
+              };
+            });
+
+            state.notes = [...imported, ...state.notes];
+            if (imported.length > 0) {
+              state.activeNoteId = imported[0].id;
+            }
+            renderFolderList();
+            renderNoteList();
+            loadActiveNoteToEditor();
+            persistToStorage(true);
+            showToast(`${imported.length}件のノートを復元しました`);
+          } catch (err) {
+            console.error(err);
+            showToast('JSONの読み込みに失敗しました');
+          }
+        };
+        reader.readAsText(file, 'utf-8');
+      }
+
+      function bindEvents() {
+        els.toggleSidebarBtn.addEventListener('click', () => {
+          state.sidebarOpen = !state.sidebarOpen;
+          els.sidebarPanel.classList.toggle('hidden', !state.sidebarOpen);
+          resizeAndRedrawInkCanvas();
+        });
+
+        els.searchInput.addEventListener('input', e => {
+          state.searchQuery = e.target.value;
+          renderNoteList();
+        });
+
+        els.newNoteBtn.addEventListener('click', createNewNote);
+        els.emptyCreateBtn.addEventListener('click', createNewNote);
+        els.deleteNoteBtn.addEventListener('click', deleteActiveNote);
+
+        els.pinNoteBtn.addEventListener('click', () => {
+          const note = getActiveNote();
+          if (!note) return;
+          note.pinned = !note.pinned;
+          note.updatedAt = new Date().toISOString();
+          loadActiveNoteToEditor();
+          persistToStorage(true);
+          showToast(note.pinned ? 'メモをピン留めしました' : 'ピン留めを解除しました');
+        });
+
+        els.noteFolderSelect.addEventListener('change', e => {
+          const note = getActiveNote();
+          if (!note) return;
+          note.folder = e.target.value;
+          note.updatedAt = new Date().toISOString();
+          renderFolderList();
+          renderNoteList();
+          persistToStorage(true);
+          showToast('フォルダを移動しました');
+        });
+
+        // テキスト / 手書き モード切替
+        els.modeTextBtn.addEventListener('click', () => setInputMode('text'));
+        els.modeInkBtn.addEventListener('click', () => setInputMode('ink'));
+
+        // 罫線スタイル切替（横罫線 / 方眼 / 無地）
+        els.ruledBtns.forEach(btn => {
+          btn.addEventListener('click', () => {
+            applyRuledStyle(btn.dataset.ruled, { save: true, toast: true });
+          });
+        });
+
+        // 書式ボタン
+        document.querySelectorAll('.fmt-btn[data-cmd]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (state.inputMode === 'ink') setInputMode('text');
+            els.noteBodyEditor.focus();
+            document.execCommand(btn.dataset.cmd, false, null);
+            saveCurrentEditorChanges();
+          });
+        });
+
+        document.querySelectorAll('.fmt-btn[data-block]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            applyBlockTag(btn.dataset.block);
+          });
+        });
+
+        els.insertTodoBtn.addEventListener('click', insertTodoItem);
+
+        // 手書きツール設定
+        els.inkToolBtns.forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.inkTool = btn.dataset.tool;
+            els.inkToolBtns.forEach(b => {
+              const active = b.dataset.tool === state.inkTool;
+              b.className = active
+                ? 'ink-tool-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-100 text-amberDeep border border-amber-300'
+                : 'ink-tool-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-sidebarWarm text-inkMuted border border-lineWarm';
+            });
+          });
+        });
+
+        els.inkColorInput.addEventListener('input', e => {
+          state.inkColor = e.target.value;
+        });
+
+        els.inkSizeInput.addEventListener('input', e => {
+          state.inkSize = Number(e.target.value) || 4;
+        });
+
+        els.undoStrokeBtn.addEventListener('click', () => {
+          const note = getActiveNote();
+          if (!note || !Array.isArray(note.strokes) || note.strokes.length === 0) return;
+          note.strokes.pop();
+          note.updatedAt = new Date().toISOString();
+          redrawAllStrokes();
+          renderNoteList();
+          persistToStorage(true);
+          showToast('1ストローク戻しました');
+        });
+
+        els.clearStrokesBtn.addEventListener('click', () => {
+          const note = getActiveNote();
+          if (!note || !Array.isArray(note.strokes) || note.strokes.length === 0) return;
+          note.strokes = [];
+          note.updatedAt = new Date().toISOString();
+          redrawAllStrokes();
+          renderNoteList();
+          persistToStorage(true);
+          showToast('手書きをすべて消去しました');
+        });
+
+        // タイトル＆本文入力保存
+        els.noteTitleInput.addEventListener('input', saveCurrentEditorChanges);
+        els.noteBodyEditor.addEventListener('input', () => {
+          saveCurrentEditorChanges();
+          resizeAndRedrawInkCanvas();
+        });
+
+        // チェックリストクリック切替
+        els.noteBodyEditor.addEventListener('click', e => {
+          if (e.target.classList.contains('todo-checkbox')) {
+            syncTodoStatesInDom();
+            saveCurrentEditorChanges();
+          }
+        });
+
+        // 書き出し・復元
+        els.exportTxtBtn.addEventListener('click', exportActiveNoteAsText);
+        els.exportMdBtn.addEventListener('click', exportActiveNoteAsMarkdown);
+        els.exportJsonBtn.addEventListener('click', exportAllNotesJson);
+        els.importJsonInput.addEventListener('change', e => {
+          if (e.target.files && e.target.files[0]) {
+            importNotesJson(e.target.files[0]);
+            e.target.value = '';
+          }
+        });
+
+        // リサイズ追従
+        window.addEventListener('resize', resizeAndRedrawInkCanvas);
+        if (typeof ResizeObserver !== 'undefined') {
+          const ro = new ResizeObserver(() => {
+            resizeAndRedrawInkCanvas();
+          });
+          ro.observe(els.writingAreaWrapper);
+        }
+
+        bindInkEvents();
+      }
+
+      // 初期化
+      populateFolderSelect();
+      loadFromStorage();
+      renderFolderList();
+      renderNoteList();
+      loadActiveNoteToEditor();
+      setInputMode('text');
+      bindEvents();
+    })();
+  </script>
+</body>
+</html>
