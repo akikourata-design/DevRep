@@ -279,7 +279,12 @@
       if (emptyState) emptyState.remove();
       pagesData = [];
 
-      const loadingTask = pdfjsLib.getDocument({ data: bytes.slice() });
+      const loadingTask = pdfjsLib.getDocument({
+        data: bytes.slice(),
+        cMapUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.6.82/cmaps/',
+        cMapPacked: true,
+        standardFontDataUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.6.82/standard_fonts/'
+      });
       pdfDocProxy = await loadingTask.promise;
 
       for (let i = 1; i <= pdfDocProxy.numPages; i++) {
