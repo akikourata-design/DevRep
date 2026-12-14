@@ -167,6 +167,10 @@
         <option value="2.5">標準</option>
         <option value="5">太め</option>
       </select>
+      <label class="btn" title="ペンだけに反応する設定">
+        <input id="penOnlyInput" type="checkbox" style="accent-color:#2563eb;" />
+        ペンのみ
+      </label>
 
       <button id="undoBtn" disabled>↩ 戻す</button>
       <button id="clearPageBtn" disabled>🗑️ ページ消去</button>
@@ -198,6 +202,7 @@
     const emptyState = document.getElementById('emptyState');
     const colorPicker = document.getElementById('colorPicker');
     const sizeSelect = document.getElementById('sizeSelect');
+    const penOnlyInput = document.getElementById('penOnlyInput');
     const undoBtn = document.getElementById('undoBtn');
     const clearPageBtn = document.getElementById('clearPageBtn');
     const savePdfBtn = document.getElementById('savePdfBtn');
@@ -217,6 +222,23 @@
     let activePageIndex = 0;
     let drawing = false;
     let currentStroke = null;
+    let penOnlyMode = false;
+
+    try {
+      penOnlyMode = localStorage.getItem('pdf_editor_pen_only') === 'true';
+    } catch (err) {
+      console.error('ペンのみ設定の読み込みに失敗しました:', err);
+    }
+    penOnlyInput.checked = penOnlyMode;
+
+    penOnlyInput.addEventListener('change', () => {
+      penOnlyMode = penOnlyInput.checked;
+      try {
+        localStorage.setItem('pdf_editor_pen_only', String(penOnlyMode));
+      } catch (err) {
+        console.error('ペンのみ設定の保存に失敗しました:', err);
+      }
+    });
 
     toolButtons.forEach(btn => {
       btn.addEventListener('click', () => {
@@ -378,6 +400,7 @@
       const { drawCanvas, stack } = pageObj;
 
       drawCanvas.addEventListener('pointerdown', (e) => {
+        if (penOnlyMode && e.pointerType !== 'pen') return;
         activePageIndex = pageObj.pageNum - 1;
         if (currentTool === 'pan') return;
 
