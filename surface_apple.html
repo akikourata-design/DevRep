@@ -399,6 +399,10 @@
             太さ
             <input id="inkSizeInput" type="range" min="1" max="24" value="4" class="w-20 accent-amber-500" />
           </label>
+          <label class="inline-flex items-center gap-1 text-xs text-inkMuted">
+            <input id="penOnlyInput" type="checkbox" class="accent-amber-500" />
+            ペンのみ
+          </label>
           <button id="undoStrokeBtn" type="button"
             class="px-2 py-1 rounded-lg text-xs bg-sidebarWarm hover:bg-amber-100 border border-lineWarm">
             元に戻す
@@ -554,6 +558,7 @@
         inkTool: 'pen',      // 'pen' | 'highlighter' | 'eraser'
         inkColor: '#1f1e1a',
         inkSize: 4,
+        penOnlyMode: false,
         sidebarOpen: true,
       };
 
@@ -581,6 +586,7 @@
         ruledBtns: [...document.querySelectorAll('.ruled-btn[data-ruled]')],
         inkColorInput: document.getElementById('inkColorInput'),
         inkSizeInput: document.getElementById('inkSizeInput'),
+        penOnlyInput: document.getElementById('penOnlyInput'),
         insertTodoBtn: document.getElementById('insertTodoBtn'),
         undoStrokeBtn: document.getElementById('undoStrokeBtn'),
         noteFolderSelect: document.getElementById('noteFolderSelect'),
@@ -635,6 +641,7 @@
             notes: state.notes,
             activeFolder: state.activeFolder,
             activeNoteId: state.activeNoteId,
+            penOnlyMode: state.penOnlyMode,
           };
           localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
           if (showSaved) {
@@ -664,6 +671,7 @@
             }));
             state.activeFolder = FOLDERS.some(f => f.id === parsed.activeFolder) ? parsed.activeFolder : 'all';
             state.activeNoteId = parsed.activeNoteId || state.notes[0].id;
+            state.penOnlyMode = parsed.penOnlyMode === true;
             if (!state.notes.some(n => n.id === state.activeNoteId)) {
               state.activeNoteId = state.notes[0].id;
             }
@@ -1180,10 +1188,11 @@
       }
 
       function startStrokeWithEvent(e) {
+        if (state.penOnlyMode && e.pointerType !== 'pen') return;
         if (e.pointerType === 'mouse' && e.button !== undefined && e.button !== 0) return;
 
-        // Surface Pen を当てたときはテキストモードでも自動で手書きモードへ切り替え
-        if (e.pointerType === 'pen' && state.inputMode !== 'ink') {
+        // ペンのみモードではペン、それ以外ではすべての入力で手書きモードへ切り替え
+        if (state.inputMode !== 'ink') {
           setInputMode('ink');
           resizeAndRedrawInkCanvas();
         }
@@ -1251,11 +1260,9 @@
       }
 
       function bindInkEvents() {
-        // ラッパー側でもペン入力を拾い、テキストモード中でも1画目から描けるようにする
+        // ラッパー側でも入力を拾い、テキストモード中でも1画目から描けるようにする
         els.writingAreaWrapper.addEventListener('pointerdown', e => {
-          if (e.pointerType === 'pen') {
-            startStrokeWithEvent(e);
-          }
+          startStrokeWithEvent(e);
         });
 
         els.inkCanvas.addEventListener('pointerdown', startStrokeWithEvent);
@@ -1479,6 +1486,12 @@
           state.inkSize = Number(e.target.value) || 4;
         });
 
+        els.penOnlyInput.addEventListener('change', e => {
+          state.penOnlyMode = e.target.checked;
+          persistToStorage(true);
+          showToast(state.penOnlyMode ? 'ペンのみで描画します' : 'すべての入力で描画します');
+        });
+
         els.undoStrokeBtn.addEventListener('click', () => {
           const note = getActiveNote();
           if (!note || !Array.isArray(note.strokes) || note.strokes.length === 0) return;
@@ -1542,6 +1555,7 @@
       // 初期化
       populateFolderSelect();
       loadFromStorage();
+      els.penOnlyInput.checked = state.penOnlyMode;
       renderFolderList();
       renderNoteList();
       loadActiveNoteToEditor();
