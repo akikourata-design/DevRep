@@ -609,6 +609,8 @@
       let activeStroke = null;
       let isDrawing = false;
       let activePointerId = null;
+      let activeStrokeCanvasWidth = 0;
+      let activeStrokeCanvasHeight = 0;
       const PAGE_HEIGHT = 448;
 
       function showToast(message) {
@@ -1208,6 +1210,17 @@
         };
       }
 
+      function drawStrokeSegment(stroke, previousPoint, currentPoint) {
+        drawSingleStroke(
+          {
+            ...stroke,
+            points: [previousPoint, currentPoint],
+          },
+          activeStrokeCanvasWidth,
+          activeStrokeCanvasHeight
+        );
+      }
+
       function startStrokeWithEvent(e) {
         if (state.penOnlyMode && e.pointerType !== 'pen') return;
         if (e.pointerType === 'mouse' && e.button !== undefined && e.button !== 0) return;
@@ -1244,7 +1257,10 @@
           points: [pt],
         };
         note.strokes.push(activeStroke);
-        redrawAllStrokes();
+        const rect = els.inkCanvas.getBoundingClientRect();
+        activeStrokeCanvasWidth = Math.max(1, rect.width);
+        activeStrokeCanvasHeight = Math.max(1, rect.height);
+        drawSingleStroke(activeStroke, activeStrokeCanvasWidth, activeStrokeCanvasHeight);
       }
 
       function moveStrokeWithEvent(e) {
@@ -1256,9 +1272,11 @@
           : [e];
         const events = coalescedEvents.length > 0 ? coalescedEvents : [e];
         events.forEach(pointEvent => {
-          activeStroke.points.push(getNormalizedPoint(pointEvent));
+          const previousPoint = activeStroke.points[activeStroke.points.length - 1];
+          const currentPoint = getNormalizedPoint(pointEvent);
+          activeStroke.points.push(currentPoint);
+          drawStrokeSegment(activeStroke, previousPoint, currentPoint);
         });
-        redrawAllStrokes();
       }
 
       function finishStrokeWithEvent(e) {
@@ -1293,10 +1311,6 @@
         });
 
         els.inkCanvas.addEventListener('pointerdown', startStrokeWithEvent);
-        els.inkCanvas.addEventListener('pointermove', moveStrokeWithEvent);
-        els.inkCanvas.addEventListener('pointerup', finishStrokeWithEvent);
-        els.inkCanvas.addEventListener('pointercancel', finishStrokeWithEvent);
-
         window.addEventListener('pointermove', moveStrokeWithEvent, { passive: false });
         window.addEventListener('pointerup', finishStrokeWithEvent);
         window.addEventListener('pointercancel', finishStrokeWithEvent);
