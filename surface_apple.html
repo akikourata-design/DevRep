@@ -609,6 +609,7 @@
       let activeStroke = null;
       let isDrawing = false;
       let activePointerId = null;
+      let strokeRedrawFrameId = null;
       const PAGE_HEIGHT = 448;
 
       function showToast(message) {
@@ -1258,12 +1259,26 @@
         events.forEach(pointEvent => {
           activeStroke.points.push(getNormalizedPoint(pointEvent));
         });
-        redrawAllStrokes();
+        scheduleStrokeRedraw();
+      }
+
+      function scheduleStrokeRedraw() {
+        if (strokeRedrawFrameId !== null) return;
+        strokeRedrawFrameId = requestAnimationFrame(() => {
+          strokeRedrawFrameId = null;
+          redrawAllStrokes();
+        });
       }
 
       function finishStrokeWithEvent(e) {
         if (!isDrawing) return;
         if (activePointerId !== null && e && e.pointerId !== undefined && e.pointerId !== activePointerId) return;
+
+        if (strokeRedrawFrameId !== null) {
+          cancelAnimationFrame(strokeRedrawFrameId);
+          strokeRedrawFrameId = null;
+        }
+        redrawAllStrokes();
 
         if (e && e.pointerId !== undefined && els.inkCanvas.hasPointerCapture && els.inkCanvas.hasPointerCapture(e.pointerId)) {
           try {
@@ -1289,13 +1304,10 @@
       function bindInkEvents() {
         // ラッパー側でも入力を拾い、テキストモード中でも1画目から描けるようにする
         els.writingAreaWrapper.addEventListener('pointerdown', e => {
-          startStrokeWithEvent(e);
+          if (state.inputMode !== 'ink') startStrokeWithEvent(e);
         });
 
         els.inkCanvas.addEventListener('pointerdown', startStrokeWithEvent);
-        els.inkCanvas.addEventListener('pointermove', moveStrokeWithEvent);
-        els.inkCanvas.addEventListener('pointerup', finishStrokeWithEvent);
-        els.inkCanvas.addEventListener('pointercancel', finishStrokeWithEvent);
 
         window.addEventListener('pointermove', moveStrokeWithEvent, { passive: false });
         window.addEventListener('pointerup', finishStrokeWithEvent);
