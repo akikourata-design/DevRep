@@ -209,6 +209,29 @@
       background-color: transparent;
       z-index: 20;
     }
+    #pageBreakIndicators {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 21;
+    }
+    .page-break {
+      position: absolute;
+      left: 0;
+      right: 0;
+      border-top: 1px dashed rgba(168, 154, 126, 0.55);
+    }
+    .page-break span {
+      position: absolute;
+      top: 4px;
+      right: 8px;
+      padding: 1px 6px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.82);
+      color: #8c8678;
+      font-size: 10px;
+      line-height: 16px;
+    }
     .ink-mode-active #inkCanvas {
       pointer-events: auto;
       cursor: crosshair;
@@ -308,6 +331,11 @@
             手書き
           </button>
         </div>
+
+        <button id="addPageBtn" type="button" title="新しいページを追加"
+          class="px-3 py-1 rounded-lg text-xs font-semibold bg-sidebarWarm hover:bg-amber-100 text-inkMuted hover:text-inkMain border border-lineWarm transition">
+          ＋ ページ
+        </button>
 
         <!-- テキスト書式ボタン -->
         <div id="textFormatToolbar" class="flex flex-wrap items-center gap-1">
@@ -429,6 +457,9 @@
             <div id="noteBodyEditor" class="note-body" contenteditable="true"
               data-placeholder="ここにメモを入力するか、上の「手書き」からSurfaceペン・指で直接描けます..."></div>
 
+            <!-- ページ境界表示 -->
+            <div id="pageBreakIndicators" aria-hidden="true"></div>
+
             <!-- 手書きストローク描画用Canvas -->
             <canvas id="inkCanvas" class="absolute inset-0 w-full h-full rounded-xl"></canvas>
           </div>
@@ -472,6 +503,7 @@
               '<blockquote>余白にサッと図解を描いてから、要点だけを箇条書きにまとめると復習しやすくなります。</blockquote>',
             ].join(''),
             strokes: [],
+            pageCount: 1,
             pinned: true,
             updatedAt: now,
           },
@@ -486,6 +518,7 @@
               '<div class="todo-item" data-todo="true"><input type="checkbox" class="todo-checkbox" /><div class="todo-text" contenteditable="true">週末の資料PDFを整理する</div></div>',
             ].join(''),
             strokes: [],
+            pageCount: 1,
             pinned: false,
             updatedAt: now,
           },
@@ -499,6 +532,7 @@
               '<pre>1. 問題の前提を1文で書く\n2. 使うルール・公式をメモする\n3. 間違えた理由をタグ付けする</pre>',
             ].join(''),
             strokes: [],
+            pageCount: 1,
             pinned: false,
             updatedAt: now,
           },
@@ -535,6 +569,7 @@
         clearStrokesBtn: document.getElementById('clearStrokesBtn'),
         modeTextBtn: document.getElementById('modeTextBtn'),
         modeInkBtn: document.getElementById('modeInkBtn'),
+        addPageBtn: document.getElementById('addPageBtn'),
         textFormatToolbar: document.getElementById('textFormatToolbar'),
         inkToolbar: document.getElementById('inkToolbar'),
         inkToolBtns: [...document.querySelectorAll('.ink-tool-btn')],
@@ -553,6 +588,7 @@
         noteUpdatedLabel: document.getElementById('noteUpdatedLabel'),
         writingAreaWrapper: document.getElementById('writingAreaWrapper'),
         noteBodyEditor: document.getElementById('noteBodyEditor'),
+        pageBreakIndicators: document.getElementById('pageBreakIndicators'),
         inkCanvas: document.getElementById('inkCanvas'),
         toastBanner: document.getElementById('toastBanner'),
       };
@@ -562,6 +598,7 @@
       let activeStroke = null;
       let isDrawing = false;
       let activePointerId = null;
+      const PAGE_HEIGHT = 448;
 
       function showToast(message) {
         els.toastBanner.textContent = message;
@@ -618,6 +655,7 @@
               ...n,
               ruledStyle: ['lined', 'grid', 'none'].includes(n.ruledStyle) ? n.ruledStyle : 'lined',
               strokes: Array.isArray(n.strokes) ? n.strokes : [],
+              pageCount: Math.max(1, Math.floor(Number(n.pageCount) || 1)),
             }));
             state.activeFolder = FOLDERS.some(f => f.id === parsed.activeFolder) ? parsed.activeFolder : 'all';
             state.activeNoteId = parsed.activeNoteId || state.notes[0].id;
@@ -832,6 +870,40 @@
         });
       }
 
+      function applyPageCount(pageCount) {
+        const count = Math.max(1, Math.floor(Number(pageCount) || 1));
+        els.noteBodyEditor.style.minHeight = `${count * PAGE_HEIGHT}px`;
+        els.pageBreakIndicators.replaceChildren();
+
+        for (let page = 2; page <= count; page += 1) {
+          const indicator = document.createElement('div');
+          indicator.className = 'page-break';
+          indicator.style.top = `${(page - 1) * PAGE_HEIGHT}px`;
+
+          const label = document.createElement('span');
+          label.textContent = `ページ${page}`;
+          indicator.appendChild(label);
+          els.pageBreakIndicators.appendChild(indicator);
+        }
+      }
+
+      function addPage() {
+        const note = getActiveNote();
+        if (!note) return;
+
+        note.pageCount = Math.max(1, Math.floor(Number(note.pageCount) || 1)) + 1;
+        note.updatedAt = new Date().toISOString();
+        applyPageCount(note.pageCount);
+        resizeAndRedrawInkCanvas();
+        renderNoteList();
+        persistToStorage(true);
+        showToast(`ページ${note.pageCount}を追加しました`);
+
+        requestAnimationFrame(() => {
+          els.editorScrollArea.scrollTop = els.editorScrollArea.scrollHeight;
+        });
+      }
+
       function loadActiveNoteToEditor() {
         const note = getActiveNote();
         if (!note) {
@@ -845,6 +917,7 @@
 
         els.noteTitleInput.value = note.title || '';
         els.noteBodyEditor.innerHTML = note.bodyHtml || '';
+        applyPageCount(note.pageCount);
         els.noteFolderSelect.value = note.folder && note.folder !== 'all' ? note.folder : 'quick';
         els.noteUpdatedLabel.textContent = `最終更新: ${formatTimestamp(note.updatedAt)}`;
         els.pinNoteBtn.classList.toggle('bg-amber-100', !!note.pinned);
@@ -878,6 +951,7 @@
           ruledStyle: state.ruledStyle || 'lined',
           bodyHtml: '',
           strokes: [],
+          pageCount: 1,
           pinned: false,
           updatedAt: new Date().toISOString(),
         };
@@ -1205,6 +1279,7 @@
                 ruledStyle: ['lined', 'grid', 'none'].includes(item.ruledStyle) ? item.ruledStyle : 'lined',
                 bodyHtml: String(item.bodyHtml || ''),
                 strokes: Array.isArray(item.strokes) ? item.strokes : [],
+                pageCount: Math.max(1, Math.floor(Number(item.pageCount) || 1)),
                 pinned: Boolean(item.pinned),
                 updatedAt: item.updatedAt || new Date().toISOString(),
               };
@@ -1273,6 +1348,7 @@
           setInputMode('ink');
           resizeAndRedrawInkCanvas();
         });
+        els.addPageBtn.addEventListener('click', addPage);
 
         // 罫線スタイル切替（横罫線 / 方眼 / 無地）
         els.ruledBtns.forEach(btn => {
