@@ -47,6 +47,8 @@
       min-height: 448px;
       caret-color: #ca8a04;
       word-break: break-word;
+      position: relative;
+      z-index: 1;
     }
     .note-body:empty:before {
       content: attr(data-placeholder);
@@ -195,17 +197,34 @@
       background-size: auto;
     }
 
-    /* 手書き描画レイヤー：描画モード時はタッチスクロールを抑制しパームリジェクションに備える */
+    /* 手書き描画レイヤー：描画モード時は前面に出してタッチスクロール・テキスト入力変換を抑制 */
+    #writingAreaWrapper {
+      touch-action: pan-y;
+    }
+    #writingAreaWrapper.ink-mode-active {
+      touch-action: none;
+    }
     #inkCanvas {
       touch-action: none;
       background-color: transparent;
+      z-index: 20;
     }
     .ink-mode-active #inkCanvas {
       pointer-events: auto;
       cursor: crosshair;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .ink-mode-active #noteBodyEditor {
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-select: none;
     }
     .ink-mode-inactive #inkCanvas {
       pointer-events: none;
+    }
+    .ink-mode-inactive #noteBodyEditor {
+      pointer-events: auto;
     }
   </style>
 </head>
@@ -406,7 +425,7 @@
           <div id="noteUpdatedLabel" class="text-xs text-inkMuted mb-5 pb-3 border-b border-lineWarm"></div>
 
           <!-- 本文＆手書きキャンバスを重ねるラッパー（罫線と座標基準を一致させる） -->
-          <div id="writingAreaWrapper" class="relative ruled-paper ruled-lined">
+          <div id="writingAreaWrapper" class="relative ruled-paper ruled-lined ink-mode-inactive">
             <div id="noteBodyEditor" class="note-body" contenteditable="true"
               data-placeholder="ここにメモを入力するか、上の「手書き」からSurfaceペン・指で直接描けます..."></div>
 
@@ -522,6 +541,7 @@
         ruledBtns: [...document.querySelectorAll('.ruled-btn[data-ruled]')],
         inkColorInput: document.getElementById('inkColorInput'),
         inkSizeInput: document.getElementById('inkSizeInput'),
+        insertTodoBtn: document.getElementById('insertTodoBtn'),
         undoStrokeBtn: document.getElementById('undoStrokeBtn'),
         noteFolderSelect: document.getElementById('noteFolderSelect'),
         pinNoteBtn: document.getElementById('pinNoteBtn'),
@@ -541,6 +561,7 @@
       let toastTimer = null;
       let activeStroke = null;
       let isDrawing = false;
+      let activePointerId = null;
 
       function showToast(message) {
         els.toastBanner.textContent = message;
@@ -786,6 +807,10 @@
         els.writingAreaWrapper.classList.toggle('ink-mode-active', isInk);
         els.writingAreaWrapper.classList.toggle('ink-mode-inactive', !isInk);
         els.noteBodyEditor.setAttribute('contenteditable', isInk ? 'false' : 'true');
+
+        if (isInk && document.activeElement === els.noteBodyEditor) {
+          els.noteBodyEditor.blur();
+        }
       }
 
       function syncTodoStatesInDom() {
@@ -999,53 +1024,92 @@
         };
       }
 
-      function bindInkEvents() {
-        els.inkCanvas.addEventListener('pointerdown', e => {
-          if (state.inputMode !== 'ink') return;
-          if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
-          e.preventDefault();
+      function startStrokeWithEvent(e) {
+        if (e.pointerType === 'mouse' && e.button !== undefined && e.button !== 0) return;
+
+        // Surface Pen を当てたときはテキストモードでも自動で手書きモードへ切り替え
+        if (e.pointerType === 'pen' && state.inputMode !== 'ink') {
+          setInputMode('ink');
+          resizeAndRedrawInkCanvas();
+        }
+
+        if (state.inputMode !== 'ink') return;
+
+        const note = getActiveNote();
+        if (!note) return;
+
+        e.preventDefault();
+        if (e.stopPropagation) e.stopPropagation();
+
+        activePointerId = e.pointerId;
+        isDrawing = true;
+
+        try {
           els.inkCanvas.setPointerCapture(e.pointerId);
+        } catch (_) {
+          // 一部環境で setPointerCapture が失敗しても window 側のリスナーで追従
+        }
 
-          const note = getActiveNote();
-          if (!note) return;
+        const pt = getNormalizedPoint(e);
+        activeStroke = {
+          tool: state.inkTool,
+          color: state.inkColor,
+          size: Number(state.inkSize) || 4,
+          points: [pt],
+        };
+        note.strokes.push(activeStroke);
+        redrawAllStrokes();
+      }
 
-          isDrawing = true;
-          const pt = getNormalizedPoint(e);
-          activeStroke = {
-            tool: state.inkTool,
-            color: state.inkColor,
-            size: Number(state.inkSize) || 4,
-            points: [pt],
-          };
-          note.strokes.push(activeStroke);
-          redrawAllStrokes();
-        });
+      function moveStrokeWithEvent(e) {
+        if (!isDrawing || !activeStroke) return;
+        if (activePointerId !== null && e.pointerId !== activePointerId) return;
+        e.preventDefault();
+        activeStroke.points.push(getNormalizedPoint(e));
+        redrawAllStrokes();
+      }
 
-        els.inkCanvas.addEventListener('pointermove', e => {
-          if (!isDrawing || !activeStroke) return;
-          e.preventDefault();
-          activeStroke.points.push(getNormalizedPoint(e));
-          redrawAllStrokes();
-        });
+      function finishStrokeWithEvent(e) {
+        if (!isDrawing) return;
+        if (activePointerId !== null && e && e.pointerId !== undefined && e.pointerId !== activePointerId) return;
 
-        function finishStroke(e) {
-          if (!isDrawing) return;
-          if (e && els.inkCanvas.hasPointerCapture && els.inkCanvas.hasPointerCapture(e.pointerId)) {
+        if (e && e.pointerId !== undefined && els.inkCanvas.hasPointerCapture && els.inkCanvas.hasPointerCapture(e.pointerId)) {
+          try {
             els.inkCanvas.releasePointerCapture(e.pointerId);
-          }
-          isDrawing = false;
-          activeStroke = null;
-          const note = getActiveNote();
-          if (note) {
-            note.updatedAt = new Date().toISOString();
-            els.noteUpdatedLabel.textContent = `最終更新: ${formatTimestamp(note.updatedAt)}`;
-            renderNoteList();
-            persistToStorage(true);
+          } catch (_) {
+            // ignore
           }
         }
 
-        els.inkCanvas.addEventListener('pointerup', finishStroke);
-        els.inkCanvas.addEventListener('pointercancel', finishStroke);
+        isDrawing = false;
+        activeStroke = null;
+        activePointerId = null;
+
+        const note = getActiveNote();
+        if (note) {
+          note.updatedAt = new Date().toISOString();
+          els.noteUpdatedLabel.textContent = `最終更新: ${formatTimestamp(note.updatedAt)}`;
+          renderNoteList();
+          persistToStorage(true);
+        }
+      }
+
+      function bindInkEvents() {
+        // ラッパー側でもペン入力を拾い、テキストモード中でも1画目から描けるようにする
+        els.writingAreaWrapper.addEventListener('pointerdown', e => {
+          if (e.pointerType === 'pen') {
+            startStrokeWithEvent(e);
+          }
+        });
+
+        els.inkCanvas.addEventListener('pointerdown', startStrokeWithEvent);
+        els.inkCanvas.addEventListener('pointermove', moveStrokeWithEvent);
+        els.inkCanvas.addEventListener('pointerup', finishStrokeWithEvent);
+        els.inkCanvas.addEventListener('pointercancel', finishStrokeWithEvent);
+
+        window.addEventListener('pointermove', moveStrokeWithEvent, { passive: false });
+        window.addEventListener('pointerup', finishStrokeWithEvent);
+        window.addEventListener('pointercancel', finishStrokeWithEvent);
       }
 
       // 書き出し・バックアップ・復元
@@ -1201,8 +1265,14 @@
         });
 
         // テキスト / 手書き モード切替
-        els.modeTextBtn.addEventListener('click', () => setInputMode('text'));
-        els.modeInkBtn.addEventListener('click', () => setInputMode('ink'));
+        els.modeTextBtn.addEventListener('click', () => {
+          setInputMode('text');
+          resizeAndRedrawInkCanvas();
+        });
+        els.modeInkBtn.addEventListener('click', () => {
+          setInputMode('ink');
+          resizeAndRedrawInkCanvas();
+        });
 
         // 罫線スタイル切替（横罫線 / 方眼 / 無地）
         els.ruledBtns.forEach(btn => {
