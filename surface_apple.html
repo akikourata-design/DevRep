@@ -609,7 +609,6 @@
       let activeStroke = null;
       let isDrawing = false;
       let activePointerId = null;
-      let strokeRedrawFrameId = null;
       const PAGE_HEIGHT = 448;
 
       function showToast(message) {
@@ -1259,26 +1258,12 @@
         events.forEach(pointEvent => {
           activeStroke.points.push(getNormalizedPoint(pointEvent));
         });
-        scheduleStrokeRedraw();
-      }
-
-      function scheduleStrokeRedraw() {
-        if (strokeRedrawFrameId !== null) return;
-        strokeRedrawFrameId = requestAnimationFrame(() => {
-          strokeRedrawFrameId = null;
-          redrawAllStrokes();
-        });
+        redrawAllStrokes();
       }
 
       function finishStrokeWithEvent(e) {
         if (!isDrawing) return;
         if (activePointerId !== null && e && e.pointerId !== undefined && e.pointerId !== activePointerId) return;
-
-        if (strokeRedrawFrameId !== null) {
-          cancelAnimationFrame(strokeRedrawFrameId);
-          strokeRedrawFrameId = null;
-        }
-        redrawAllStrokes();
 
         if (e && e.pointerId !== undefined && els.inkCanvas.hasPointerCapture && els.inkCanvas.hasPointerCapture(e.pointerId)) {
           try {
