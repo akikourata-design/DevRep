@@ -1160,39 +1160,18 @@
           return;
         }
 
-        const first = pts[0];
-        inkCtx.beginPath();
-        inkCtx.moveTo(first.x, first.y);
-
-        for (let i = 1; i < pts.length - 1; i++) {
-          const current = pts[i];
-          const next = pts[i + 1];
-          const midX = (current.x + next.x) / 2;
-          const midY = (current.y + next.y) / 2;
-
+        for (let i = 1; i < pts.length; i++) {
+          const prev = pts[i - 1];
+          const curr = pts[i];
+          inkCtx.beginPath();
           if (stroke.tool === 'pen') {
-            const pFactor = 0.65 + ((current.pressure + next.pressure) / 2) * 0.7;
+            const pFactor = 0.65 + ((prev.pressure + curr.pressure) / 2) * 0.7;
             inkCtx.lineWidth = Math.max(1, (stroke.size || 4) * pFactor);
           }
-
-          inkCtx.quadraticCurveTo(current.x, current.y, midX, midY);
+          inkCtx.moveTo(prev.x, prev.y);
+          inkCtx.lineTo(curr.x, curr.y);
           inkCtx.stroke();
-          inkCtx.beginPath();
-          inkCtx.moveTo(midX, midY);
         }
-
-        const last = pts[pts.length - 1];
-        if (stroke.tool === 'pen') {
-          const pFactor = 0.65 + ((pts[pts.length - 2].pressure + last.pressure) / 2) * 0.7;
-          inkCtx.lineWidth = Math.max(1, (stroke.size || 4) * pFactor);
-        }
-        inkCtx.quadraticCurveTo(
-          pts[pts.length - 2].x,
-          pts[pts.length - 2].y,
-          last.x,
-          last.y
-        );
-        inkCtx.stroke();
 
         inkCtx.restore();
       }
@@ -1251,13 +1230,7 @@
         if (!isDrawing || !activeStroke) return;
         if (activePointerId !== null && e.pointerId !== activePointerId) return;
         e.preventDefault();
-        const coalescedEvents = typeof e.getCoalescedEvents === 'function'
-          ? e.getCoalescedEvents()
-          : [e];
-        const events = coalescedEvents.length > 0 ? coalescedEvents : [e];
-        events.forEach(pointEvent => {
-          activeStroke.points.push(getNormalizedPoint(pointEvent));
-        });
+        activeStroke.points.push(getNormalizedPoint(e));
         redrawAllStrokes();
       }
 
@@ -1287,17 +1260,19 @@
       }
 
       function bindInkEvents() {
-        window.addEventListener('pointerdown', e => {
-          if (!els.writingAreaWrapper.contains(e.target)) return;
+        // ラッパー側でも入力を拾い、テキストモード中でも1画目から描けるようにする
+        els.writingAreaWrapper.addEventListener('pointerdown', e => {
           startStrokeWithEvent(e);
-        }, { capture: true });
-
-        window.addEventListener('pointermove', moveStrokeWithEvent, {
-          capture: true,
-          passive: false
         });
-        window.addEventListener('pointerup', finishStrokeWithEvent, { capture: true });
-        window.addEventListener('pointercancel', finishStrokeWithEvent, { capture: true });
+
+        els.inkCanvas.addEventListener('pointerdown', startStrokeWithEvent);
+        els.inkCanvas.addEventListener('pointermove', moveStrokeWithEvent);
+        els.inkCanvas.addEventListener('pointerup', finishStrokeWithEvent);
+        els.inkCanvas.addEventListener('pointercancel', finishStrokeWithEvent);
+
+        window.addEventListener('pointermove', moveStrokeWithEvent, { passive: false });
+        window.addEventListener('pointerup', finishStrokeWithEvent);
+        window.addEventListener('pointercancel', finishStrokeWithEvent);
       }
 
       // 書き出し・バックアップ・復元
