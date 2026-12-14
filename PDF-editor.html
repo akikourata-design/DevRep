@@ -144,7 +144,7 @@
 <body>
   <header>
     <div class="toolbar">
-      <label class="btn" for="pdfInput">📂 PDFを開く</label>
+      <button id="openPdfBtn" type="button">📂 PDFを開く</button>
       <input id="pdfInput" type="file" accept="application/pdf" style="display:none" />
 
       <div class="zoom-group" title="表示倍率">
@@ -177,7 +177,8 @@
     </div>
 
     <div class="toolbar">
-      <button id="savePdfBtn" class="primary" disabled>💾 書き込んだPDFを保存</button>
+      <button id="overwritePdfBtn" class="primary" disabled>💾 上書き保存</button>
+      <button id="saveAsPdfBtn" class="primary" disabled>📄 別名保存</button>
     </div>
   </header>
 
@@ -198,6 +199,7 @@
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.6.82/build/pdf.worker.min.mjs';
 
     const pdfInput = document.getElementById('pdfInput');
+    const openPdfBtn = document.getElementById('openPdfBtn');
     const viewer = document.getElementById('viewer');
     const emptyState = document.getElementById('emptyState');
     const colorPicker = document.getElementById('colorPicker');
@@ -205,7 +207,8 @@
     const penOnlyInput = document.getElementById('penOnlyInput');
     const undoBtn = document.getElementById('undoBtn');
     const clearPageBtn = document.getElementById('clearPageBtn');
-    const savePdfBtn = document.getElementById('savePdfBtn');
+    const overwritePdfBtn = document.getElementById('overwritePdfBtn');
+    const saveAsPdfBtn = document.getElementById('saveAsPdfBtn');
     const zoomOutBtn = document.getElementById('zoomOutBtn');
     const zoomInBtn = document.getElementById('zoomInBtn');
     const zoomResetBtn = document.getElementById('zoomResetBtn');
@@ -214,6 +217,7 @@
 
     let currentTool = 'pan';
     let originalPdfBytes = null;
+    let originalFileHandle = null;
     let pdfDocProxy = null;
     let originalFileName = 'annotated.pdf';
     let zoomFactor = 1.0; // 0.6 ~ 2.5
@@ -279,16 +283,46 @@
       await rerenderZoom();
     });
 
-    pdfInput.addEventListener('change', async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      originalFileName = file.name.replace(/\.pdf$/i, '') + '_書き込み済.pdf';
+    async function loadPdfFile(file, fileHandle = null) {
+      originalFileHandle = fileHandle;
+      originalFileName = file.name;
       originalPdfBytes = new Uint8Array(await file.arrayBuffer());
       zoomFactor = 1.0;
       await initAllPages(originalPdfBytes);
-      savePdfBtn.disabled = false;
+      overwritePdfBtn.disabled = !originalFileHandle;
+      saveAsPdfBtn.disabled = false;
       clearPageBtn.disabled = false;
       updateZoomControls();
+    }
+
+    openPdfBtn.addEventListener('click', async () => {
+      if (typeof window.showOpenFilePicker !== 'function') {
+        pdfInput.click();
+        return;
+      }
+
+      try {
+        const [handle] = await window.showOpenFilePicker({
+          types: [{
+            description: 'PDFファイル',
+            accept: { 'application/pdf': ['.pdf'] }
+          }],
+          mode: 'readwrite',
+          multiple: false
+        });
+        await loadPdfFile(await handle.getFile(), handle);
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          alert('PDFを開けませんでした: ' + err.message);
+        }
+      }
+    });
+
+    pdfInput.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      await loadPdfFile(file);
+      e.target.value = '';
     });
 
     function calcBaseScale(unscaledWidth) {
@@ -554,55 +588,112 @@
       updateUndoButton();
     });
 
-    savePdfBtn.addEventListener('click', async () => {
+    async function createAnnotatedPdfBytes() {
       if (!originalPdfBytes) return;
-      savePdfBtn.disabled = true;
-      savePdfBtn.textContent = '保存中...';
+      const pdfDoc = await PDFDocument.load(originalPdfBytes);
+      const pdfPages = pdfDoc.getPages();
+
+      for (let i = 0; i < pagesData.length; i++) {
+        const pData = pagesData[i];
+        const pdfPage = pdfPages[i];
+        if (!pdfPage) continue;
+
+        const exportScale = 2;
+        const tempCanvas = document.createElement('canvas');
+        tempCanvas.width = Math.round(pData.baseWidth * pData.baseScale * exportScale);
+        tempCanvas.height = Math.round(pData.baseHeight * pData.baseScale * exportScale);
+        const tctx = tempCanvas.getContext('2d');
+        renderActionsToContext(tctx, tempCanvas.width, tempCanvas.height, pData.actions, exportScale);
+
+        const pngDataUrl = tempCanvas.toDataURL('image/png');
+        const pngBytes = await fetch(pngDataUrl).then(r => r.arrayBuffer());
+        const pngImage = await pdfDoc.embedPng(pngBytes);
+
+        const { width: pdfW, height: pdfH } = pdfPage.getSize();
+        pdfPage.drawImage(pngImage, {
+          x: 0,
+          y: 0,
+          width: pdfW,
+          height: pdfH
+        });
+      }
+
+      return pdfDoc.save();
+    }
+
+    function downloadPdf(bytes, filename) {
+      const blob = new Blob([bytes], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 3000);
+    }
+
+    function getDatePrefixedFileName() {
+      const now = new Date();
+      const datePrefix = [
+        now.getFullYear(),
+        String(now.getMonth() + 1).padStart(2, '0'),
+        String(now.getDate()).padStart(2, '0')
+      ].join('');
+      return `${datePrefix}_${originalFileName}`;
+    }
+
+    overwritePdfBtn.addEventListener('click', async () => {
+      if (!originalFileHandle) {
+        alert('上書き保存には「PDFを開く」からファイルを選択してください。');
+        return;
+      }
+
+      overwritePdfBtn.disabled = true;
+      overwritePdfBtn.textContent = '保存中...';
       try {
-        const pdfDoc = await PDFDocument.load(originalPdfBytes);
-        const pdfPages = pdfDoc.getPages();
-
-        for (let i = 0; i < pagesData.length; i++) {
-          const pData = pagesData[i];
-          const pdfPage = pdfPages[i];
-          if (!pdfPage) continue;
-
-          // 現在の表示ズーム倍率に関わらず、高精細（2倍相当）で書き出し用レイヤーを生成
-          const exportScale = 2;
-          const tempCanvas = document.createElement('canvas');
-          tempCanvas.width = Math.round(pData.baseWidth * pData.baseScale * exportScale);
-          tempCanvas.height = Math.round(pData.baseHeight * pData.baseScale * exportScale);
-          const tctx = tempCanvas.getContext('2d');
-          renderActionsToContext(tctx, tempCanvas.width, tempCanvas.height, pData.actions, exportScale);
-
-          const pngDataUrl = tempCanvas.toDataURL('image/png');
-          const pngBytes = await fetch(pngDataUrl).then(r => r.arrayBuffer());
-          const pngImage = await pdfDoc.embedPng(pngBytes);
-
-          const { width: pdfW, height: pdfH } = pdfPage.getSize();
-          pdfPage.drawImage(pngImage, {
-            x: 0,
-            y: 0,
-            width: pdfW,
-            height: pdfH
-          });
+        const permission = await originalFileHandle.requestPermission({ mode: 'readwrite' });
+        if (permission !== 'granted') {
+          alert('元ファイルへの書き込み権限がありません。');
+          return;
         }
-
-        const outBytes = await pdfDoc.save();
-        const blob = new Blob([outBytes], { type: 'application/pdf' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = originalFileName;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 3000);
+        const writable = await originalFileHandle.createWritable();
+        await writable.write(await createAnnotatedPdfBytes());
+        await writable.close();
       } catch (err) {
-        alert('PDF保存中にエラーが発生しました: ' + err.message);
+        alert('上書き保存中にエラーが発生しました: ' + err.message);
       } finally {
-        savePdfBtn.disabled = false;
-        savePdfBtn.textContent = '💾 書き込んだPDFを保存';
+        overwritePdfBtn.disabled = false;
+        overwritePdfBtn.textContent = '💾 上書き保存';
+      }
+    });
+
+    saveAsPdfBtn.addEventListener('click', async () => {
+      saveAsPdfBtn.disabled = true;
+      saveAsPdfBtn.textContent = '保存中...';
+      try {
+        const outBytes = await createAnnotatedPdfBytes();
+        if (typeof window.showSaveFilePicker === 'function') {
+          const handle = await window.showSaveFilePicker({
+            suggestedName: getDatePrefixedFileName(),
+            types: [{
+              description: 'PDFファイル',
+              accept: { 'application/pdf': ['.pdf'] }
+            }]
+          });
+          const writable = await handle.createWritable();
+          await writable.write(outBytes);
+          await writable.close();
+        } else {
+          downloadPdf(outBytes, getDatePrefixedFileName());
+        }
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          alert('別名保存中にエラーが発生しました: ' + err.message);
+        }
+      } finally {
+        saveAsPdfBtn.disabled = false;
+        saveAsPdfBtn.textContent = '📄 別名保存';
       }
     });
   </script>
