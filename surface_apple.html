@@ -336,6 +336,10 @@
           class="px-3 py-1 rounded-lg text-xs font-semibold bg-sidebarWarm hover:bg-amber-100 text-inkMuted hover:text-inkMain border border-lineWarm transition">
           ＋ ページ
         </button>
+        <button id="deletePageBtn" type="button" title="最後のページを削除"
+          class="px-3 py-1 rounded-lg text-xs font-semibold bg-sidebarWarm hover:bg-red-50 text-inkMuted hover:text-red-700 border border-lineWarm transition disabled:opacity-40 disabled:cursor-not-allowed">
+          − ページ
+        </button>
 
         <!-- テキスト書式ボタン -->
         <div id="textFormatToolbar" class="flex flex-wrap items-center gap-1">
@@ -570,6 +574,7 @@
         modeTextBtn: document.getElementById('modeTextBtn'),
         modeInkBtn: document.getElementById('modeInkBtn'),
         addPageBtn: document.getElementById('addPageBtn'),
+        deletePageBtn: document.getElementById('deletePageBtn'),
         textFormatToolbar: document.getElementById('textFormatToolbar'),
         inkToolbar: document.getElementById('inkToolbar'),
         inkToolBtns: [...document.querySelectorAll('.ink-tool-btn')],
@@ -873,6 +878,7 @@
       function applyPageCount(pageCount) {
         const count = Math.max(1, Math.floor(Number(pageCount) || 1));
         els.noteBodyEditor.style.minHeight = `${count * PAGE_HEIGHT}px`;
+        els.deletePageBtn.disabled = count <= 1;
         els.pageBreakIndicators.replaceChildren();
 
         for (let page = 2; page <= count; page += 1) {
@@ -887,10 +893,56 @@
         }
       }
 
+      function preserveStrokeCanvasHeight(note, canvasHeight) {
+        if (!note || !Array.isArray(note.strokes)) return;
+        note.strokes.forEach(stroke => {
+          if (!Number.isFinite(stroke.canvasHeight) || stroke.canvasHeight <= 0) {
+            stroke.canvasHeight = canvasHeight;
+          }
+        });
+      }
+
+      function removeStrokesOnDeletedPage(note, deletedPageNumber) {
+        if (!note || !Array.isArray(note.strokes)) return;
+
+        const pageTop = (deletedPageNumber - 1) * PAGE_HEIGHT;
+        note.strokes = note.strokes.filter(stroke => {
+          if (!Array.isArray(stroke.points)) return true;
+          const canvasHeight = Number(stroke.canvasHeight) || deletedPageNumber * PAGE_HEIGHT;
+          return !stroke.points.some(point =>
+            Number(point.ny) * canvasHeight >= pageTop
+          );
+        });
+      }
+
+      function removeTextOnDeletedPage(deletedPageNumber) {
+        const pageTop = (deletedPageNumber - 1) * PAGE_HEIGHT;
+        const previousScrollTop = els.editorScrollArea.scrollTop;
+
+        els.editorScrollArea.scrollTop = pageTop;
+        const editorRect = els.noteBodyEditor.getBoundingClientRect();
+        const caretRange = document.caretRangeFromPoint(
+          editorRect.left + 16,
+          editorRect.top + pageTop + 1
+        );
+        els.editorScrollArea.scrollTop = previousScrollTop;
+
+        if (!caretRange) return;
+
+        const deleteRange = document.createRange();
+        deleteRange.setStart(caretRange.startContainer, caretRange.startOffset);
+        deleteRange.setEnd(
+          els.noteBodyEditor,
+          els.noteBodyEditor.childNodes.length
+        );
+        deleteRange.deleteContents();
+      }
+
       function addPage() {
         const note = getActiveNote();
         if (!note) return;
 
+        preserveStrokeCanvasHeight(note, els.writingAreaWrapper.getBoundingClientRect().height);
         note.pageCount = Math.max(1, Math.floor(Number(note.pageCount) || 1)) + 1;
         note.updatedAt = new Date().toISOString();
         applyPageCount(note.pageCount);
@@ -901,6 +953,31 @@
 
         requestAnimationFrame(() => {
           els.editorScrollArea.scrollTop = els.editorScrollArea.scrollHeight;
+        });
+      }
+
+      function deletePage() {
+        const note = getActiveNote();
+        if (!note) return;
+
+        const currentCount = Math.max(1, Math.floor(Number(note.pageCount) || 1));
+        if (currentCount <= 1) return;
+
+        preserveStrokeCanvasHeight(note, currentCount * PAGE_HEIGHT);
+        removeStrokesOnDeletedPage(note, currentCount);
+        removeTextOnDeletedPage(currentCount);
+        note.pageCount = currentCount - 1;
+        note.updatedAt = new Date().toISOString();
+        applyPageCount(note.pageCount);
+        resizeAndRedrawInkCanvas();
+        saveCurrentEditorChanges();
+        showToast(`ページ${currentCount}を削除しました`);
+
+        requestAnimationFrame(() => {
+          els.editorScrollArea.scrollTop = Math.min(
+            els.editorScrollArea.scrollTop,
+            els.editorScrollArea.scrollHeight
+          );
         });
       }
 
@@ -917,6 +994,10 @@
 
         els.noteTitleInput.value = note.title || '';
         els.noteBodyEditor.innerHTML = note.bodyHtml || '';
+        preserveStrokeCanvasHeight(
+          note,
+          Math.max(1, (Number(note.pageCount) || 1) * PAGE_HEIGHT)
+        );
         applyPageCount(note.pageCount);
         els.noteFolderSelect.value = note.folder && note.folder !== 'all' ? note.folder : 'quick';
         els.noteUpdatedLabel.textContent = `最終更新: ${formatTimestamp(note.updatedAt)}`;
@@ -1056,7 +1137,7 @@
 
         const pts = stroke.points.map(p => ({
           x: p.nx * w,
-          y: p.ny * h,
+          y: p.ny * (stroke.canvasHeight || h),
           pressure: p.pressure || 0.5,
         }));
 
@@ -1129,6 +1210,7 @@
           tool: state.inkTool,
           color: state.inkColor,
           size: Number(state.inkSize) || 4,
+          canvasHeight: els.writingAreaWrapper.getBoundingClientRect().height,
           points: [pt],
         };
         note.strokes.push(activeStroke);
@@ -1349,6 +1431,7 @@
           resizeAndRedrawInkCanvas();
         });
         els.addPageBtn.addEventListener('click', addPage);
+        els.deletePageBtn.addEventListener('click', deletePage);
 
         // 罫線スタイル切替（横罫線 / 方眼 / 無地）
         els.ruledBtns.forEach(btn => {
